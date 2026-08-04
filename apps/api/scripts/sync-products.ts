@@ -15,16 +15,25 @@ const OUTPUT_PATH = new URL("../products.json", import.meta.url);
  * フィンガープリントがブロックされる一方でcurlは通過する。そのためNode.jsの
  * fetchではなくcurlをサブプロセスとして呼び出す。
  */
+const STATUS_MARKER = "\n___HTTP_STATUS___:";
+
 async function fetchHtmlViaCurl(
   url: string,
   userAgent: string,
 ): Promise<string> {
   const { stdout } = await execFileAsync(
     "curl",
-    ["-sL", "-A", userAgent, "--fail", url],
+    ["-sL", "-A", userAgent, "-w", `${STATUS_MARKER}%{http_code}`, url],
     { maxBuffer: 1024 * 1024 * 20 },
   );
-  return stdout;
+  const markerIndex = stdout.lastIndexOf(STATUS_MARKER);
+  const html = stdout.slice(0, markerIndex);
+  const status = stdout.slice(markerIndex + STATUS_MARKER.length).trim();
+
+  if (status !== "200") {
+    throw new Error(`HTTP ${status} for ${url}`);
+  }
+  return html;
 }
 
 const SOURCES = [
