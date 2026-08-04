@@ -31,3 +31,4 @@ jobs:
         with:
           name: booth-products
           path: apps/api/products.json
+
