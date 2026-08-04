@@ -2,21 +2,35 @@
 
 ## プロジェクト概要
 既存サイト(https://daihuku-landmark.com/)のリニューアル。
-Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API/Cron分離)構成で構築する。
+Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API)構成で構築する。
+
+**現在の状態**: ローカル開発中。クライアントの正式承認が出るまで、Web(Pages)・API(Worker)
+ともに**本番デプロイは行わない**方針([[project_deploy_hold]]参照)。GitHubには
+Privateリポジトリ(`hikakibolg-tech/daihuku-landmark`)としてpush済み。
 
 ## リポジトリ構成
 単一サイト・小規模開発のため、Pages(フロント)とWorker(API)は**モノレポ(1リポジトリ)**で管理する。
-型定義(BOOTH商品・microCMSレスポンス等)をフロント/バックエンドで共有でき、
-開発・デプロイの整合性も取りやすいため。pnpm workspaces等でワークスペース分割する。
+pnpm workspacesでワークスペース分割している。
 
 ```
 daihuku-landmark/
 ├── apps/
-│   ├── web/          ← Next.js (Cloudflare Pages)
-│   └── api/           ← Worker (daihuku-api)
+│   ├── web/                ← Next.js (Cloudflare Pages想定、App Router)
+│   └── api/                ← Worker (daihuku-api)
+│       ├── src/
+│       │   ├── booth.ts    ← BOOTHショップのHTML解析
+│       │   ├── ttrinity.ts ← tTrinityショップのHTML解析
+│       │   ├── base.ts     ← BASEショップのHTML解析
+│       │   ├── diversify.ts← 商品の多様化(2段階ラウンドロビン)
+│       │   ├── booth-mock.ts ← KV未同期時のフォールバックデータ
+│       │   └── index.ts    ← Workerエントリポイント(fetchハンドラ)
+│       └── scripts/
+│           └── sync-products.ts ← 3ショップをcurl経由で取得しKVへ書き込む(GitHub Actions用)
 ├── packages/
-│   └── shared-types/  ← BOOTH商品・microCMS等の型定義を共有
-├── package.json        ← npm/pnpm workspaces
+│   └── shared-types/       ← 商品・microCMS等の型定義を共有
+├── .github/workflows/
+│   └── sync-products.yml   ← 商品データの定期同期ワークフロー
+├── package.json             ← pnpm workspaces
 └── CLAUDE.md
 ```
 
@@ -25,65 +39,82 @@ Pages/WorkersともにCloudflareへのデプロイはディレクトリ単位で
 
 ## 技術スタック・アーキテクチャ
 
-### フロントエンド: Cloudflare Pages
-- Next.js(SSR/SSG)を `@cloudflare/next-on-pages` アダプタでデプロイ
-- ページ表示・ルーティング・SSGビルドはPages側が担当
+### フロントエンド: Cloudflare Pages(未デプロイ)
+- Next.js 16(App Router)を `@cloudflare/next-on-pages` アダプタでデプロイ想定
+  (Cloudflareは`@opennextjs/cloudflare`への移行を推奨しているため、実デプロイ前に再検討の余地あり)
+- Tailwind CSS v4、フォントは`Zen Maru Gothic`
+- トップページは`scroll-snap`でセクションごとにフルスクリーン切り替え
 
-### バックエンド: 独立したCloudflare Worker(1つ)
-- BOOTH商品fetch、X投稿fetch・キャッシュ、メール送信処理などをここに集約
-- Next.js側からはfetchまたはService Bindingsで内部API的に呼び出す
-- Cron Triggersが必要な処理(BOOTH商品の定期取得)はこのWorkerでのみ実装可能(Pages Functionsは非対応のため)
+### バックエンド: Cloudflare Worker(`daihuku-api`、未デプロイ)
+- Next.js側からfetchで内部API的に呼び出す想定
+- 現状のエンドポイント:
+  - `GET /booth/products` → 商品一覧(KVを読むだけ、未同期時はモックにフォールバック)
+  - `GET /x/timeline` → 未実装のスタブ(常に空配列)
+  - `POST /contact` → 未実装のスタブ(常に`{ok:true}`を返すだけ、メール送信は未実装)
+
+### 商品データ取得はWorkerのCronではなくGitHub Actionsで行う
+**重要な設計変更**: 当初はWorkerのCron Triggerで商品取得する想定だったが、
+BOOTH・tTrinityなど各ショップのCloudflare/Akamaiボット対策により、
+**Worker自身のfetch(workerd/undiciのTLSフィンガープリント)は403でブロックされる**
+ことが判明した(`wrangler dev --remote`で本番相当環境でも確認済み)。
+一方、`curl`経由のfetchは(TLSフィンガープリントが異なるため)通過できる。
+WorkerはOSプロセスを起動できないためcurlを使えず、この方式はWorker単体では実現不可能。
+
+そのため商品データ取得は **GitHub Actions**(`.github/workflows/sync-products.yml`)
+に移管した:
 
 ```
-[Next.js on Pages]  ← フロント(SSR/SSG)
+GitHub Actions (schedule: 1日2回 + 手動実行)
+  └─ apps/api/scripts/sync-products.ts
+       ├─ curlサブプロセス経由で各ショップのHTMLを取得
+       │    - BOOTH: https://happy-art-store.booth.pm/ (HTML内 data-item属性のJSON解析)
+       │    - tTrinity: https://www.ttrinity.jp/shop/happy-art-store/ (DOM直接解析)
+       │    - BASE: https://daifukumark.base.shop/ (DOM直接解析)
+       ├─ diversify()でショップ単位→カテゴリ単位の2段階ラウンドロビン選出
+       └─ wrangler kv key put で Cloudflare KV (daihuku-cache) へ書き込み
+
+[Next.js on Pages]  ← フロント(SSR)
        │ fetch(内部API呼び出し)
        ▼
 [Worker: daihuku-api]
-  ├─ /booth/products  → BOOTH商品fetch(KVキャッシュ経由)
-  ├─ /x/timeline      → X投稿fetch(KVキャッシュ経由)
-  ├─ /contact         → メール送信(Resend等と連携)
-  └─ Cron Trigger      → BOOTH商品・X投稿の定期更新
+  ├─ /booth/products  → KV読み取りのみ(未同期時はモックにフォールバック)
+  ├─ /x/timeline      → 未実装
+  └─ /contact         → 未実装(メール送信は今後Resend等と連携予定)
        │
        ▼
-[Cloudflare KV]  ← キャッシュ層
-[microCMS]        ← お知らせ管理(Webhook連携)
+[Cloudflare KV: daihuku-cache]  ← GitHub Actionsが直接書き込む
+[microCMS]  ← お知らせ管理(未着手)
 ```
 
+**既知の制約**: tTrinityはGitHub ActionsのIPレンジ自体がブロックされており(403)、
+現状BOOTH・BASEの2ショップのみ正常に同期できている([[project_ttrinity_blocked]]参照)。
+
 ### データストア
-- **Cloudflare KV**: BOOTH商品キャッシュ、X投稿キャッシュなど軽量データ
-- **microCMS**: お知らせ機能。更新時はWebhookでPages側のDeploy Hookをキックし、SSGを再生成する(ISRも検討可)
+- **Cloudflare KV** (`daihuku-cache`, binding名`CACHE`): キー`shop:products`に
+  診断・多様化済みの商品一覧(JSON配列)を格納。GitHub Actionsが書き込み、Workerは読むだけ
+- **microCMS**: お知らせ機能。未着手
 
-## 実装する機能
+## 実装状況
 
-### 1. BOOTH商品の自動取得・多様化ピックアップ
-- 対象ショップ: https://happy-art-store.booth.pm/
-- 自社ショップの商品情報を取得するスクレイピング/RSSパースは、BOOTHガイドライン改定(2026年1月27日施行)により「常識的な範囲」であれば許容されている。以下を厳守する:
-  - サーバーへの過度な負荷をかけない(Cron実行頻度は1日1〜数回程度に抑える、取得結果はKVにキャッシュして使い回す)
-  - ログイン必須の非公開情報(購入履歴等)には触れず、公開商品ページ・RSSの情報のみ取得する
-- 取得項目: id, title, image, price, tags/category, URL
-- **多様化ロジック**: 単純な新着順・ランダムだと似たテイストの商品ばかり並ぶため、タグ/カテゴリでグループ化してラウンドロビン方式で選出する
-- フロント表示は横スクロールカルーセル(Embla CarouselまたはCSS Scroll Snap)
+### ✅ 実装済み
+- モノレポ雛形(pnpm workspaces、Next.js・Worker・shared-types)
+- トップページのセクション骨格(Hero / BOOTH商品カルーセル / お知らせ / X投稿)、
+  scroll-snapによるフルスクリーン切り替え
+- レスポンシブヘッダー(デスクトップ:メニューバー、モバイル:ハンバーガー)
+- Heroのビジュアル(Zen Maru Gothicフォント + 袋文字表現、旧サイトのテイストを再現)
+- 問い合わせフォームUI(`/contact`ページ、送信先Workerはスタブ)
+- 商品データ取得(BOOTH・tTrinity・BASE 3ショップのスクレイピング、多様化ロジック)
+- GitHub Actionsによる定期同期 + Cloudflare KVへの書き込み(BOOTH・BASEは稼働確認済み)
+- 商品カルーセルのUI(全幅表示、自動横スクロール、画像表示)
 
-### 2. X投稿の表示
-- 対象アカウントの投稿を定期fetchしてKVにキャッシュ、フロントで表示
-
-### 3. お知らせ機能(microCMS)
-- microCMSで記事管理
-- 更新時はWebhookでPages側のDeploy Hookをキックしてビルドを更新
-
-### 4. メール送信フォーム
-- 問い合わせフォームの送信処理はWorker側の `/contact` エンドポイントで実装
-- メール送信はResend等の外部サービスと連携
-- スパム対策としてTurnstileの導入を検討
-
-## 進め方
-1. Next.jsプロジェクトの初期セットアップ(Pages対応構成)
-2. Worker(daihuku-api)のセットアップ、BOOTH商品取得・多様化ロジックの実装
-3. X投稿取得機能の実装
-4. microCMS連携(お知らせ機能)
-5. メール送信フォームの実装
-6. フロント側のUI実装(既存サイトの内容を踏襲しつつリニューアル)
+### 🚧 未実装
+- X投稿取得・表示
+- microCMS連携(お知らせ機能)
+- メール送信(Resend等との連携、Turnstile導入)
+- tTrinityのGitHub Actions IPブロック回避
+- Web(Pages)・API(Worker)の本番デプロイ(クライアント承認待ち)
 
 ## 備考
 - 既存サイトの内容・デザインの詳細は別途ヒアリング・確認が必要
-- KVのキー設計は「booth:products」「x:timeline」のようにサービス単位でプレフィックスを揃える
+- KVのキー設計は「shop:products」「x:timeline」のようにサービス単位でプレフィックスを揃える
+- セットアップ手順・開発コマンドは [README.md](./README.md) を参照
