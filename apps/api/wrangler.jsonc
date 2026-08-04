@@ -7,10 +7,6 @@
     "enabled": true
   },
   "kv_namespaces": [
-    // wrangler kv namespace create daihuku-cache で作成後、id を設定する
-    // { "binding": "CACHE", "id": "" }
-  ],
-  "triggers": {
-    "crons": ["0 3 * * *"]
-  }
+    { "binding": "CACHE", "id": "02fe5125662343289b2b5c4ac82dbe38" }
+  ]
 }

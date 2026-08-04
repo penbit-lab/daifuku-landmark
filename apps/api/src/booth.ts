@@ -53,28 +53,6 @@ export function parseBoothProducts(html: string): BoothProduct[] {
 }
 
 /**
- * Worker実行環境からの直接fetch。
- * 注意: BOOTH(booth.pm)側のCloudflareボット対策により、Workerのfetch(undici/workerd系
- * クライアントのTLSフィンガープリント)は403でブロックされることが判明している。
- * 解消するまでは呼び出し側でモックデータへのフォールバックを行うこと。
- */
-export async function fetchBoothProducts(): Promise<BoothProduct[]> {
-  const res = await fetch(SHOP_URL, {
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "ja",
-    },
-  });
-  const html = await res.text();
-  if (!res.ok) {
-    throw new Error(`BOOTH shop fetch failed: ${res.status}`);
-  }
-  return parseBoothProducts(html);
-}
-
-/**
  * タグ/カテゴリでグループ化し、ラウンドロビンで選出する多様化ロジック。
  * 新着順のままだと同じカテゴリの商品ばかり並ぶため。
  */

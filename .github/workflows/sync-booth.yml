@@ -2,6 +2,8 @@ name: Sync BOOTH products
 
 on:
   workflow_dispatch: {}
+  schedule:
+    - cron: "0 3,15 * * *" # 1日2回(UTC 3時・15時 = JST 12時・24時)
 
 jobs:
   sync:
@@ -30,3 +32,14 @@ jobs:
           name: booth-products
           path: apps/api/products.json
 
+      - name: Write to Cloudflare KV
+        if: ${{ vars.KV_NAMESPACE_ID != '' }}
+        working-directory: apps/api
+        run: |
+          pnpm exec wrangler kv key put "booth:products" \
+            --path products.json \
+            --namespace-id "${{ vars.KV_NAMESPACE_ID }}" \
+            --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

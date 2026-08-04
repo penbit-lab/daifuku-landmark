@@ -1,5 +1,4 @@
 import type { BoothProduct } from "@daihuku/shared-types";
-import { diversify, fetchBoothProducts } from "./booth";
 import { MOCK_BOOTH_PRODUCTS } from "./booth-mock";
 
 export interface Env {
@@ -7,32 +6,18 @@ export interface Env {
 }
 
 const BOOTH_CACHE_KEY = "booth:products";
-const BOOTH_CACHE_TTL_SECONDS = 60 * 60 * 6; // 6時間
 
-async function resolveBoothProducts(): Promise<BoothProduct[]> {
-  try {
-    return diversify(await fetchBoothProducts());
-  } catch (err) {
-    // BOOTH側のボット対策(Cloudflareチャレンジ)により直接fetchがブロックされる
-    // 場合があるため、解消するまでは実データのスナップショットにフォールバックする。
-    console.error("BOOTH fetch failed, falling back to mock data:", err);
-    return diversify(MOCK_BOOTH_PRODUCTS);
-  }
-}
-
+/**
+ * BOOTH商品データはGitHub Actions(sync-booth.yml)がcurl経由で定期取得し、
+ * KVへ直接書き込む。Worker自身のfetchはBOOTH側のボット対策でブロックされる
+ * ため、ここではKVを読むだけ(未同期時のみモックにフォールバック)。
+ */
 async function getBoothProducts(env: Env): Promise<BoothProduct[]> {
   const cached = await env.CACHE?.get<BoothProduct[]>(
     BOOTH_CACHE_KEY,
     "json",
   ).catch(() => null);
-  if (cached) return cached;
-
-  const products = await resolveBoothProducts();
-  await env.CACHE?.put(BOOTH_CACHE_KEY, JSON.stringify(products), {
-    expirationTtl: BOOTH_CACHE_TTL_SECONDS,
-  }).catch(() => {});
-
-  return products;
+  return cached ?? MOCK_BOOTH_PRODUCTS;
 }
 
 export default {
@@ -53,12 +38,5 @@ export default {
     }
 
     return new Response("Not Found", { status: 404 });
-  },
-
-  async scheduled(event, env, ctx): Promise<void> {
-    const products = await resolveBoothProducts();
-    await env.CACHE?.put(BOOTH_CACHE_KEY, JSON.stringify(products), {
-      expirationTtl: BOOTH_CACHE_TTL_SECONDS,
-    });
   },
 } satisfies ExportedHandler<Env>;
