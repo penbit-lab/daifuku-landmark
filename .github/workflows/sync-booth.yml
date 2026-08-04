@@ -1,0 +1,33 @@
+name: Sync BOOTH products
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter api run sync:booth
+
+      - name: Show fetched product count
+        run: |
+          echo "### BOOTH products fetched" >> "$GITHUB_STEP_SUMMARY"
+          node -e "console.log(require('./apps/api/products.json').length + ' products')" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: booth-products
+          path: apps/api/products.json

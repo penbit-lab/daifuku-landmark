@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/*
+ * 袋文字(アウトライン)表現。--pop-fill / --pop-outline をコンポーネント側で
+ * 上書きすることでカラーパターン変更に追従できる。
+ */
+.pop-text {
+  --pop-fill: #4dd9e8;
+  --pop-outline: #f9a8c9;
+  color: var(--pop-fill);
+  -webkit-text-stroke: 0.06em var(--pop-outline);
+  paint-order: stroke fill;
+  text-shadow:
+    0.03em 0 0 var(--pop-outline),
+    -0.03em 0 0 var(--pop-outline),
+    0 0.03em 0 var(--pop-outline),
+    0 -0.03em 0 var(--pop-outline),
+    0.03em 0.03em 0 var(--pop-outline),
+    -0.03em -0.03em 0 var(--pop-outline),
+    0.03em -0.03em 0 var(--pop-outline),
+    -0.03em 0.03em 0 var(--pop-outline);
+}

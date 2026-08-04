@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.wrangler/
+.turbo/
+out/
+dist/
+.env
+.env.local
+.dev.vars
+*.log
+.DS_Store
+apps/api/products.json
