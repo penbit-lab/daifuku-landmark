@@ -5,16 +5,17 @@ export interface Env {
   CACHE: KVNamespace;
 }
 
-const BOOTH_CACHE_KEY = "booth:products";
+const PRODUCTS_CACHE_KEY = "shop:products";
 
 /**
- * BOOTH商品データはGitHub Actions(sync-booth.yml)がcurl経由で定期取得し、
- * KVへ直接書き込む。Worker自身のfetchはBOOTH側のボット対策でブロックされる
- * ため、ここではKVを読むだけ(未同期時のみモックにフォールバック)。
+ * 各ショップ(BOOTH/tTrinity/BASE)の商品データはGitHub Actions
+ * (sync-products.yml)がcurl経由で定期取得し、KVへ直接書き込む。
+ * Worker自身のfetchは各ショップのボット対策でブロックされるため、
+ * ここではKVを読むだけ(未同期時のみモックにフォールバック)。
  */
-async function getBoothProducts(env: Env): Promise<BoothProduct[]> {
+async function getProducts(env: Env): Promise<BoothProduct[]> {
   const cached = await env.CACHE?.get<BoothProduct[]>(
-    BOOTH_CACHE_KEY,
+    PRODUCTS_CACHE_KEY,
     "json",
   ).catch(() => null);
   return cached ?? MOCK_BOOTH_PRODUCTS;
@@ -25,7 +26,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/booth/products") {
-      const products = await getBoothProducts(env);
+      const products = await getProducts(env);
       return Response.json({ products });
     }
 

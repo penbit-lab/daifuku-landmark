@@ -1,4 +1,4 @@
-name: Sync BOOTH products
+name: Sync shop products
 
 on:
   workflow_dispatch: {}
@@ -20,23 +20,23 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter api run sync:booth
+      - run: pnpm --filter api run sync:products
 
       - name: Show fetched product count
         run: |
-          echo "### BOOTH products fetched" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Shop products fetched" >> "$GITHUB_STEP_SUMMARY"
           node -e "console.log(require('./apps/api/products.json').length + ' products')" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: booth-products
+          name: shop-products
           path: apps/api/products.json
 
       - name: Write to Cloudflare KV
         if: ${{ vars.KV_NAMESPACE_ID != '' }}
         working-directory: apps/api
         run: |
-          pnpm exec wrangler kv key put "booth:products" \
+          pnpm exec wrangler kv key put "shop:products" \
             --path products.json \
             --namespace-id "${{ vars.KV_NAMESPACE_ID }}" \
             --remote

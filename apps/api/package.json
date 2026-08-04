@@ -6,7 +6,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
-    "sync:booth": "tsx scripts/sync-booth.ts"
+    "sync:products": "tsx scripts/sync-products.ts"
   },
   "dependencies": {
     "@daihuku/shared-types": "workspace:*"

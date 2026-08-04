@@ -37,6 +37,7 @@ export function parseBoothProducts(html: string): BoothProduct[] {
       const raw: BoothItemJson = JSON.parse(decodeHtmlEntities(match[1]));
       products.push({
         id: String(raw.id),
+        shop: "booth",
         title: raw.name,
         image: raw.thumbnail_image_urls[0] ?? "",
         price: raw.price,
@@ -50,33 +51,4 @@ export function parseBoothProducts(html: string): BoothProduct[] {
   }
 
   return products;
-}
-
-/**
- * タグ/カテゴリでグループ化し、ラウンドロビンで選出する多様化ロジック。
- * 新着順のままだと同じカテゴリの商品ばかり並ぶため。
- */
-export function diversify(
-  products: BoothProduct[],
-  limit = 12,
-): BoothProduct[] {
-  const groups = new Map<string, BoothProduct[]>();
-  for (const product of products) {
-    const group = groups.get(product.category) ?? [];
-    group.push(product);
-    groups.set(product.category, group);
-  }
-
-  const queues = Array.from(groups.values());
-  const result: BoothProduct[] = [];
-  let index = 0;
-
-  while (result.length < limit && queues.some((queue) => queue.length > 0)) {
-    const queue = queues[index % queues.length];
-    const next = queue.shift();
-    if (next) result.push(next);
-    index++;
-  }
-
-  return result;
 }

@@ -45,3 +45,30 @@ body {
     0.03em -0.03em 0 var(--pop-outline),
     -0.03em 0.03em 0 var(--pop-outline);
 }
+
+/*
+ * カルーセルの自動横スクロール(マルキー)。中身を複製して連結し、
+ * 半分(-50%)まで動かしたところでループさせることで途切れなく見せる。
+ */
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee-scroll linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
