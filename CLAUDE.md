@@ -17,19 +17,12 @@ daihuku-landmark/
 ├── apps/
 │   ├── web/                ← Next.js (Cloudflare Pages想定、App Router)
 │   └── api/                ← Worker (daihuku-api)
-│       ├── src/
-│       │   ├── booth.ts    ← BOOTHショップのHTML解析
-│       │   ├── ttrinity.ts ← tTrinityショップのHTML解析
-│       │   ├── base.ts     ← BASEショップのHTML解析
-│       │   ├── diversify.ts← 商品の多様化(2段階ラウンドロビン)
-│       │   ├── booth-mock.ts ← KV未同期時のフォールバックデータ
-│       │   └── index.ts    ← Workerエントリポイント(fetchハンドラ)
-│       └── scripts/
-│           └── sync-products.ts ← 3ショップをcurl経由で取得しKVへ書き込む(GitHub Actions用)
+│       ├── .dev.vars       ← ローカル開発用のmicroCMS APIキー(gitignore済み)
+│       ├── .dev.vars.example
+│       └── src/
+│           └── index.ts    ← Workerエントリポイント(fetchハンドラ)。microCMSから商品を取得
 ├── packages/
 │   └── shared-types/       ← 商品・microCMS等の型定義を共有
-├── .github/workflows/
-│   └── sync-products.yml   ← 商品データの定期同期ワークフロー
 ├── package.json             ← pnpm workspaces
 └── CLAUDE.md
 ```
@@ -48,51 +41,48 @@ Pages/WorkersともにCloudflareへのデプロイはディレクトリ単位で
 ### バックエンド: Cloudflare Worker(`daihuku-api`、未デプロイ)
 - Next.js側からfetchで内部API的に呼び出す想定
 - 現状のエンドポイント:
-  - `GET /booth/products` → 商品一覧(KVを読むだけ、未同期時はモックにフォールバック)
+  - `GET /booth/products` → 商品一覧(microCMSの`products` APIを読むだけ)
   - `GET /x/timeline` → 未実装のスタブ(常に空配列)
   - `POST /contact` → 未実装のスタブ(常に`{ok:true}`を返すだけ、メール送信は未実装)
 
-### 商品データ取得はWorkerのCronではなくGitHub Actionsで行う
-**重要な設計変更**: 当初はWorkerのCron Triggerで商品取得する想定だったが、
-BOOTH・tTrinityなど各ショップのCloudflare/Akamaiボット対策により、
-**Worker自身のfetch(workerd/undiciのTLSフィンガープリント)は403でブロックされる**
-ことが判明した(`wrangler dev --remote`で本番相当環境でも確認済み)。
-一方、`curl`経由のfetchは(TLSフィンガープリントが異なるため)通過できる。
-WorkerはOSプロセスを起動できないためcurlを使えず、この方式はWorker単体では実現不可能。
-
-そのため商品データ取得は **GitHub Actions**(`.github/workflows/sync-products.yml`)
-に移管した:
+### 商品データはmicroCMSで管理する(スクレイピング方式から移行)
+**重要な設計変更**: 当初はBOOTH・tTrinity・BASEの3ショップをスクレイピングし、
+GitHub Actions経由でCloudflare KVに書き込む方式だった。しかしBOOTH・Akamaiの
+ボット対策やtTrinityのGitHub Actions IPブロックなど各ショップ側の制約に
+継続的に振り回されるため、**運用をやめてmicroCMSでの手動商品登録に切り替えた**。
+スクレイピング関連コード(`booth.ts` / `ttrinity.ts` / `base.ts` / `diversify.ts` /
+`booth-mock.ts` / `sync-products.ts` / `.github/workflows/sync-products.yml`)は削除済み。
 
 ```
-GitHub Actions (schedule: 1日2回 + 手動実行)
-  └─ apps/api/scripts/sync-products.ts
-       ├─ curlサブプロセス経由で各ショップのHTMLを取得
-       │    - BOOTH: https://happy-art-store.booth.pm/ (HTML内 data-item属性のJSON解析)
-       │    - tTrinity: https://www.ttrinity.jp/shop/happy-art-store/ (DOM直接解析)
-       │    - BASE: https://daifukumark.base.shop/ (DOM直接解析)
-       ├─ diversify()でショップ単位→カテゴリ単位の2段階ラウンドロビン選出
-       └─ wrangler kv key put で Cloudflare KV (daihuku-cache) へ書き込み
-
-[Next.js on Pages]  ← フロント(SSR)
-       │ fetch(内部API呼び出し)
+[microCMS: daihuku-landmark]  ← 商品を手動登録(API名「商品」, エンドポイント products)
+       │ GET /api/v1/products (X-MICROCMS-API-KEY ヘッダー)
        ▼
 [Worker: daihuku-api]
-  ├─ /booth/products  → KV読み取りのみ(未同期時はモックにフォールバック)
+  ├─ /booth/products  → microCMSから取得しBoothProduct[]へ整形して返す
   ├─ /x/timeline      → 未実装
   └─ /contact         → 未実装(メール送信は今後Resend等と連携予定)
-       │
+       │ fetch(内部API呼び出し)
        ▼
-[Cloudflare KV: daihuku-cache]  ← GitHub Actionsが直接書き込む
-[microCMS]  ← お知らせ管理(未着手)
+[Next.js on Pages]  ← フロント(SSR)
 ```
 
-**既知の制約**: tTrinityはGitHub ActionsのIPレンジ自体がブロックされており(403)、
-現状BOOTH・BASEの2ショップのみ正常に同期できている([[project_ttrinity_blocked]]参照)。
+microCMSの`products` APIスキーマ:
+
+| フィールドID | 表示名 | 種類 | 備考 |
+|---|---|---|---|
+| title | 商品名 | テキストフィールド | 必須 |
+| image | 商品画像 | 画像 | |
+| price | 価格 | テキストフィールド | `¥1,000`のような表記可 |
+| category | カテゴリ | テキストフィールド | |
+| shop | ショップ | セレクトフィールド | `booth` / `ttrinity` / `base` |
+| url | 購入リンク | テキストフィールド | |
 
 ### データストア
-- **Cloudflare KV** (`daihuku-cache`, binding名`CACHE`): キー`shop:products`に
-  診断・多様化済みの商品一覧(JSON配列)を格納。GitHub Actionsが書き込み、Workerは読むだけ
-- **microCMS**: お知らせ機能。未着手
+- **microCMS** (`daihuku-landmark`サービス): 商品管理(`products` API)。お知らせ機能は未着手
+  - APIキーはWorkerの環境変数 `MICROCMS_API_KEY`(シークレット)として設定。
+    ローカル開発では `apps/api/.dev.vars` に記載(gitignore済み、`.dev.vars.example`参照)。
+    本番デプロイ時は `wrangler secret put MICROCMS_API_KEY` で設定する
+- Cloudflare KVは商品データ用途では使用しなくなった(旧`daihuku-cache`は未使用、削除は未実施)
 
 ## 実装状況
 
@@ -103,15 +93,14 @@ GitHub Actions (schedule: 1日2回 + 手動実行)
 - レスポンシブヘッダー(デスクトップ:メニューバー、モバイル:ハンバーガー)
 - Heroのビジュアル(Zen Maru Gothicフォント + 袋文字表現、旧サイトのテイストを再現)
 - 問い合わせフォームUI(`/contact`ページ、送信先Workerはスタブ)
-- 商品データ取得(BOOTH・tTrinity・BASE 3ショップのスクレイピング、多様化ロジック)
-- GitHub Actionsによる定期同期 + Cloudflare KVへの書き込み(BOOTH・BASEは稼働確認済み)
 - 商品カルーセルのUI(全幅表示、自動横スクロール、画像表示)
+- microCMSでの商品管理(`daihuku-landmark`サービス、`products` API)。Workerがこれを読んで商品一覧を返す
 
 ### 🚧 未実装
+- microCMSへの商品データ移行(現状0件登録、実運用にはクライアントによる登録作業が必要)
 - X投稿取得・表示
 - microCMS連携(お知らせ機能)
 - メール送信(Resend等との連携、Turnstile導入)
-- tTrinityのGitHub Actions IPブロック回避
 - Web(Pages)・API(Worker)の本番デプロイ(クライアント承認待ち)
 
 ## 備考

@@ -6,7 +6,7 @@
   "observability": {
     "enabled": true
   },
-  "kv_namespaces": [
-    { "binding": "CACHE", "id": "02fe5125662343289b2b5c4ac82dbe38" }
-  ]
+  "vars": {
+    "MICROCMS_SERVICE_DOMAIN": "daihuku-landmark"
+  }
 }

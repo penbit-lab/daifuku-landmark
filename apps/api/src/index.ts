@@ -1,24 +1,32 @@
-import type { BoothProduct } from "@daihuku/shared-types";
-import { MOCK_BOOTH_PRODUCTS } from "./booth-mock";
+import type { BoothProduct, MicroCMSListResponse, MicroCMSProduct } from "@daihuku/shared-types";
 
 export interface Env {
-  CACHE: KVNamespace;
+  MICROCMS_SERVICE_DOMAIN: string;
+  MICROCMS_API_KEY: string;
 }
 
-const PRODUCTS_CACHE_KEY = "shop:products";
+function toBoothProduct(product: MicroCMSProduct): BoothProduct {
+  return {
+    id: product.id,
+    shop: product.shop,
+    title: product.title,
+    image: product.image?.url ?? "",
+    price: product.price,
+    category: product.category ?? "",
+    url: product.url,
+  };
+}
 
-/**
- * 各ショップ(BOOTH/tTrinity/BASE)の商品データはGitHub Actions
- * (sync-products.yml)がcurl経由で定期取得し、KVへ直接書き込む。
- * Worker自身のfetchは各ショップのボット対策でブロックされるため、
- * ここではKVを読むだけ(未同期時のみモックにフォールバック)。
- */
 async function getProducts(env: Env): Promise<BoothProduct[]> {
-  const cached = await env.CACHE?.get<BoothProduct[]>(
-    PRODUCTS_CACHE_KEY,
-    "json",
+  const res = await fetch(
+    `https://${env.MICROCMS_SERVICE_DOMAIN}.microcms.io/api/v1/products?limit=100`,
+    { headers: { "X-MICROCMS-API-KEY": env.MICROCMS_API_KEY } },
   ).catch(() => null);
-  return cached ?? MOCK_BOOTH_PRODUCTS;
+
+  if (!res || !res.ok) return [];
+
+  const data = (await res.json()) as MicroCMSListResponse<MicroCMSProduct>;
+  return data.contents.map(toBoothProduct);
 }
 
 export default {

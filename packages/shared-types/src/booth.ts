@@ -4,7 +4,6 @@ export interface BoothProduct {
   title: string;
   image: string;
   price: string;
-  tags: string[];
   category: string;
   url: string;
 }
