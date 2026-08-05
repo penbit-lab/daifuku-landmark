@@ -1,22 +1,37 @@
 import Hero from "@/components/sections/Hero";
+import Service from "@/components/sections/Service";
+import About from "@/components/sections/About";
+import Activities from "@/components/sections/Activities";
+import Voice from "@/components/sections/Voice";
+import Media from "@/components/sections/Media";
 import BoothCarousel from "@/components/sections/BoothCarousel";
-import XTimeline from "@/components/sections/XTimeline";
 import NewsList from "@/components/sections/NewsList";
-import { getBoothProducts, getXTimeline, getNewsArticles } from "@/lib/api";
+import Company from "@/components/sections/Company";
+import Flow from "@/components/sections/Flow";
+import QA from "@/components/sections/QA";
+import Contact from "@/components/sections/Contact";
+import { getBoothProducts, getNewsArticles } from "@/lib/api";
 
 export default async function Home() {
-  const [{ products }, { posts }, { articles }] = await Promise.all([
+  const [{ products }, { articles }] = await Promise.all([
     getBoothProducts(),
-    getXTimeline(),
     getNewsArticles(),
   ]);
 
   return (
-    <div className="h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto scroll-smooth">
+    <div>
       <Hero />
+      <Service />
+      <About />
+      <Activities />
+      <Voice />
+      <Media />
       <BoothCarousel products={products} />
       <NewsList articles={articles} />
-      <XTimeline posts={posts} />
+      <Company />
+      <Flow />
+      <QA />
+      <Contact />
     </div>
   );
 }

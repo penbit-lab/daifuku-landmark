@@ -8,7 +8,7 @@ export interface Env {
 function toBoothProduct(product: MicroCMSProduct): BoothProduct {
   return {
     id: product.id,
-    shop: product.shop,
+    shop: product.shop[0] ?? "booth",
     title: product.title,
     image: product.image?.url ?? "",
     price: product.price,

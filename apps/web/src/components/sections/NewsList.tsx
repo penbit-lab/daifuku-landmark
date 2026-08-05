@@ -2,17 +2,24 @@ import type { NewsArticle } from "@daihuku/shared-types";
 
 export default function NewsList({ articles }: { articles: NewsArticle[] }) {
   return (
-    <section className="flex min-h-full snap-start flex-col justify-center px-4 py-16">
+    <section className="bg-white px-4 py-24">
       <div className="mx-auto w-full max-w-5xl">
-        <h2 className="text-2xl font-bold">お知らせ</h2>
+        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+          NEWS
+        </p>
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+          お知らせ
+        </h2>
         {articles.length === 0 ? (
-          <p className="mt-4 text-gray-500">お知らせなし(microCMS未接続 / 準備中)</p>
+          <p className="mt-6 text-brand-charcoal/60">お知らせなし(準備中)</p>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-8 divide-y divide-brand-pink/40">
             {articles.map((article) => (
-              <li key={article.id} className="border-b py-2">
-                <p>{article.title}</p>
-                <p className="text-sm text-gray-500">{article.publishedAt}</p>
+              <li key={article.id} className="py-4">
+                <p className="text-brand-charcoal">{article.title}</p>
+                <p className="mt-1 text-sm text-brand-charcoal/50">
+                  {article.publishedAt}
+                </p>
               </li>
             ))}
           </ul>

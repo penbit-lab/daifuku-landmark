@@ -3,8 +3,11 @@ import type { BoothProduct } from "@daihuku/shared-types";
 
 function ProductCard({ product }: { product: BoothProduct }) {
   return (
-    <a href={product.url} className="w-48 flex-shrink-0 border p-2 sm:w-56">
-      <div className="relative aspect-square bg-gray-100">
+    <a
+      href={product.url}
+      className="w-48 flex-shrink-0 rounded-2xl border border-brand-pink/50 bg-white p-3 shadow-sm transition-shadow hover:shadow-md sm:w-56"
+    >
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-brand-pink/20">
         {product.image && (
           <Image
             src={product.image}
@@ -15,8 +18,8 @@ function ProductCard({ product }: { product: BoothProduct }) {
           />
         )}
       </div>
-      <p className="mt-2 text-sm">{product.title}</p>
-      <p className="text-sm text-gray-500">{product.price}</p>
+      <p className="mt-3 text-sm text-brand-charcoal">{product.title}</p>
+      <p className="text-sm font-bold text-brand-pink-deep">{product.price}</p>
     </a>
   );
 }
@@ -30,14 +33,21 @@ export default function BoothCarousel({
   const duration = `${Math.max(products.length * 4, 20)}s`;
 
   return (
-    <section className="flex min-h-full snap-start flex-col justify-center py-16">
+    <section className="bg-brand-pink/25 py-24">
       <div className="mx-auto w-full max-w-5xl px-4">
-        <h2 className="text-2xl font-bold">BOOTH商品</h2>
+        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+          PRODUCTS
+        </p>
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+          商品紹介
+        </h2>
       </div>
       {products.length === 0 ? (
-        <p className="mt-4 px-4 text-gray-500">商品データなし(API未接続 / 準備中)</p>
+        <p className="mt-6 px-4 text-brand-charcoal/60">
+          商品データなし(準備中)
+        </p>
       ) : (
-        <div className="mt-4 overflow-hidden">
+        <div className="mt-8 overflow-hidden">
           <div
             className="marquee-track flex w-max gap-4 px-4"
             style={{ animationDuration: duration }}

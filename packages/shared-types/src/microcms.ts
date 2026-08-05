@@ -12,7 +12,7 @@ export interface MicroCMSProduct {
   image?: { url: string; height: number; width: number };
   price: string;
   category?: string;
-  shop: "booth" | "ttrinity" | "base";
+  shop: Array<"booth" | "ttrinity" | "base">;
   url: string;
 }
 

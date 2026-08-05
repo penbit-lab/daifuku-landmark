@@ -13,16 +13,24 @@ export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-white">
+    <header className="sticky top-0 z-50 border-b border-brand-pink/60 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="font-bold" onClick={() => setIsOpen(false)}>
-          daihuku-landmark
+        <Link
+          href="/"
+          className="font-[family-name:var(--font-rounded)] text-lg font-bold text-brand-charcoal"
+          onClick={() => setIsOpen(false)}
+        >
+          ランドマーク
         </Link>
 
         {/* デスクトップ: メニューバー */}
-        <nav className="hidden gap-6 sm:flex">
+        <nav className="hidden gap-8 text-sm font-medium text-brand-charcoal sm:flex">
           {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href}>
+            <Link
+              key={link.href}
+              href={link.href}
+              className="transition-colors hover:text-brand-pink-deep"
+            >
               {link.label}
             </Link>
           ))}
@@ -38,17 +46,17 @@ export default function Header() {
         >
           <span className="flex flex-col gap-1.5">
             <span
-              className={`h-0.5 w-6 bg-black transition-transform ${
+              className={`h-0.5 w-6 bg-brand-charcoal transition-transform ${
                 isOpen ? "translate-y-2 rotate-45" : ""
               }`}
             />
             <span
-              className={`h-0.5 w-6 bg-black transition-opacity ${
+              className={`h-0.5 w-6 bg-brand-charcoal transition-opacity ${
                 isOpen ? "opacity-0" : ""
               }`}
             />
             <span
-              className={`h-0.5 w-6 bg-black transition-transform ${
+              className={`h-0.5 w-6 bg-brand-charcoal transition-transform ${
                 isOpen ? "-translate-y-2 -rotate-45" : ""
               }`}
             />
@@ -58,7 +66,7 @@ export default function Header() {
 
       {/* モバイル: 開閉メニュー */}
       {isOpen && (
-        <nav className="flex flex-col border-t px-4 py-2 sm:hidden">
+        <nav className="flex flex-col border-t border-brand-pink/60 bg-white px-4 py-2 text-brand-charcoal sm:hidden">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
