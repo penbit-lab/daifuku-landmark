@@ -14,14 +14,14 @@ pnpm workspacesによるモノレポ構成:
 - Node.js 22系
 - pnpm 11系(`packageManager`フィールドで固定。未インストールの場合は `corepack enable` か
   `npm install -g pnpm` などで導入してください)
-- `curl`(BOOTH等の商品データ同期スクリプトが内部で使用します)
-- Cloudflareアカウント(Worker/KVのローカル検証・デプロイに必要。`wrangler login`で認証)
+- Cloudflareアカウント(Workerのローカル検証・デプロイに必要。`wrangler login`で認証)
+- microCMSアカウント(商品データの管理に使用。後述)
 
 ## セットアップ
 
 ```bash
-git clone https://github.com/hikakibolg-tech/daihuku-landmark.git
-cd daihuku-landmark
+git clone https://github.com/penbit-lab/daifuku-landmark.git
+cd daifuku-landmark
 pnpm install
 ```
 
@@ -39,6 +39,18 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8787
 > `127.0.0.1` のみでlistenするため、`localhost`だとNode.jsのfetchがIPv6(`::1`)に
 > 解決してしまい接続に失敗することがあります。
 
+`apps/api` はmicroCMSのAPIキーが必要です。`apps/api/.dev.vars.example` を
+`apps/api/.dev.vars` にコピーし、APIキーを設定してください(取得方法は
+[商品データの管理(microCMS)](#商品データの管理microcms) を参照)。
+
+```bash
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+```
+
+```
+MICROCMS_API_KEY=<microCMSのAPIキー>
+```
+
 ## 開発サーバーの起動
 
 フロントエンド(Next.js)とバックエンド(Worker)は別々に起動します。2つのターミナルで
@@ -52,17 +64,9 @@ pnpm --filter web dev
 pnpm --filter api dev
 ```
 
-`apps/api` の `wrangler dev` はデフォルトでローカルのKVエミュレーション(空)を使うため、
-`/booth/products` は自動的にモックデータ(`apps/api/src/booth-mock.ts`)にフォールバックします。
-
-### 実際のCloudflare KVデータをローカルで見たい場合
-
-一時的にCloudflareの実エッジ上でWorkerを動かす `--remote` モードを使うと、本番と同じKVの
-中身を確認できます(永続的な公開にはなりません)。
-
-```bash
-pnpm --filter api exec wrangler dev --remote
-```
+`apps/api` はリクエストのたびにmicroCMSの `products` APIを直接fetchします(KVなどの
+キャッシュ層は挟んでいません)。`.dev.vars` が未設定/APIキーが無効な場合は
+`/booth/products` が空配列(`{"products":[]}`)を返します。
 
 ## ビルド
 
@@ -77,47 +81,44 @@ pnpm --filter web run pages:build
 pnpm --filter api exec tsc --noEmit
 ```
 
-## 商品データの同期(BOOTH / tTrinity / BASE)
+## 商品データの管理(microCMS)
 
-各ショップの商品情報は、Worker自身ではなく **GitHub Actions** が取得して
-Cloudflare KVに書き込みます(理由は [CLAUDE.md](./CLAUDE.md) 参照)。
+商品情報(BOOTH / tTrinity / BASEの取り扱い品)は、各ショップのスクレイピングではなく
+**microCMSでの手動登録**で管理しています(経緯は [CLAUDE.md](./CLAUDE.md) 参照)。
 
-ローカルで同期スクリプトを試す場合:
+- 管理画面: https://daihuku-landmark.microcms.io
+- サービスID: `daihuku-landmark`
+- ログイン: Googleアカウント(`penbitlab@gmail.com`)でサインイン
 
-```bash
-pnpm --filter api run sync:products
-```
+### 商品を登録する
 
-`apps/api/products.json` に取得結果が書き出されます(Git管理外)。KVへの実書き込みは
-GitHub Actions側の`wrangler kv key put`ステップでのみ行われます。
+1. 上記管理画面にログインし、左メニューの「商品」を開く
+2. 右上の「追加」から新規コンテンツを作成し、以下のフィールドを入力する
 
-GitHub Actions ワークフロー(`.github/workflows/sync-products.yml`)を動かすには、
-リポジトリに以下のSecrets/Variablesが必要です。
+   | フィールド | 内容 | 必須 |
+   |---|---|---|
+   | 商品名(title) | 商品タイトル | ✅ |
+   | 商品画像(image) | サムネイル画像をアップロード | |
+   | 価格(price) | `¥1,000` のような表記でそのまま入力 | |
+   | カテゴリ(category) | 例: 缶バッジ、Tシャツ、クリアファイル 等 | |
+   | ショップ(shop) | `booth` / `ttrinity` / `base` から選択 | |
+   | 購入リンク(url) | 商品ページのURL | |
 
-| 種別 | 名前 | 内容 |
-|---|---|---|
-| Secret | `CLOUDFLARE_API_TOKEN` | Workers KV編集権限のみのAPIトークン |
-| Variable | `CLOUDFLARE_ACCOUNT_ID` | CloudflareアカウントID |
-| Variable | `KV_NAMESPACE_ID` | `daihuku-cache` KV NamespaceのID |
+3. 右上の公開ボタンで公開すると、Worker(`/booth/products`)経由でサイトの商品カルーセルに反映される
+   (Next.js側は1時間キャッシュ(ISR)しているため、即時反映されない場合があります)
 
-```bash
-# Secretはトークンの貼り付けが必要なため、必ず自分のターミナルで実行してください
-gh secret set CLOUDFLARE_API_TOKEN -R hikakibolg-tech/daihuku-landmark
+### APIキーの確認・再発行
 
-# Variablesはトークンではないのでそのまま設定可能
-gh variable set CLOUDFLARE_ACCOUNT_ID --body "<アカウントID>" -R hikakibolg-tech/daihuku-landmark
-gh variable set KV_NAMESPACE_ID --body "<Namespace ID>" -R hikakibolg-tech/daihuku-landmark
-```
+Worker(`apps/api`)がmicroCMSを読むために `MICROCMS_API_KEY` を使用します。
 
-手動実行して確認する場合:
-
-```bash
-gh workflow run sync-products.yml -R hikakibolg-tech/daihuku-landmark
-gh run list --workflow=sync-products.yml -R hikakibolg-tech/daihuku-landmark --limit 3
-```
+1. 管理画面の左メニュー「権限管理」→「APIキー」を開く
+2. `default` キーを選択し、目のアイコンでキーを表示・コピーする
+3. ローカル開発では `apps/api/.dev.vars` の `MICROCMS_API_KEY` に設定する
+   (`.dev.vars` はgitignore対象。他の開発者は各自 `.dev.vars.example` からコピーして設定する)
+4. 本番デプロイ時は `wrangler secret put MICROCMS_API_KEY`(`apps/api`ディレクトリで実行)で設定する
 
 ## デプロイについて
 
 **クライアントの正式承認が出るまで、Web(Pages)・API(Worker)ともに本番デプロイは
-行いません。** KV Namespaceの作成やGitHub Actionsからの書き込みはWeb非公開の状態で
-検証可能ですが、`wrangler deploy` / `wrangler pages deploy` は承認後に実施します。
+行いません。** `wrangler deploy` / `wrangler pages deploy`、および本番用の
+`wrangler secret put MICROCMS_API_KEY` は承認後に実施します。

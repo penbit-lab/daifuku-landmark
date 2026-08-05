@@ -6,7 +6,7 @@ Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API)構成で構築す�
 
 **現在の状態**: ローカル開発中。クライアントの正式承認が出るまで、Web(Pages)・API(Worker)
 ともに**本番デプロイは行わない**方針([[project_deploy_hold]]参照)。GitHubには
-Privateリポジトリ(`hikakibolg-tech/daihuku-landmark`)としてpush済み。
+リポジトリ(`penbit-lab/daifuku-landmark`)としてpush済み。
 
 ## リポジトリ構成
 単一サイト・小規模開発のため、Pages(フロント)とWorker(API)は**モノレポ(1リポジトリ)**で管理する。
