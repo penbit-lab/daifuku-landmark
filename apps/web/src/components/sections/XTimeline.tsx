@@ -4,10 +4,10 @@ export default function XTimeline({ posts }: { posts: XPost[] }) {
   return (
     <section className="bg-brand-pink/20 px-4 py-24">
       <div className="mx-auto w-full max-w-5xl">
-        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+        <p className="font-[family-name:var(--font-rounded)] text-sm sm:text-base font-bold tracking-widest text-brand-pink-deep">
           X (TWITTER)
         </p>
-        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal sm:text-4xl md:text-5xl">
           X投稿
         </h2>
         {posts.length === 0 ? (

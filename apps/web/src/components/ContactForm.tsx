@@ -7,8 +7,8 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 type Status = "idle" | "submitting" | "success" | "error";
 
 const inputClass =
-  "w-full rounded-xl border border-brand-pink/60 bg-white px-4 py-3 text-brand-charcoal outline-none transition-colors focus:border-brand-pink-deep";
-const labelClass = "block text-sm font-bold text-brand-charcoal";
+  "w-full rounded-xl border border-brand-pink/60 bg-white px-4 py-3 text-base text-brand-charcoal outline-none transition-colors focus:border-brand-pink-deep";
+const labelClass = "block text-base font-bold text-brand-charcoal";
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -87,7 +87,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="w-full rounded-full bg-brand-pink-deep px-6 py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="w-full rounded-full bg-brand-pink-deep px-6 py-3 text-lg font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {status === "submitting" ? "送信中..." : "送信する"}
       </button>

@@ -9,6 +9,11 @@
   --color-pink-deep: #e8aeb4;
   --color-yellow: #fdf8c9;
   --color-charcoal: #333333;
+  --color-ink: #7a4a52;
+
+  /* 袋文字などのフォント外周専用パレット(パステルより少し濃いめ) */
+  --color-outline-pink: #e39aa3;
+  --color-outline-yellow: #f6dd7e;
 }
 
 @theme inline {
@@ -18,6 +23,9 @@
   --color-brand-pink-deep: var(--color-pink-deep);
   --color-brand-yellow: var(--color-yellow);
   --color-brand-charcoal: var(--color-charcoal);
+  --color-brand-ink: var(--color-ink);
+  --color-brand-outline-pink: var(--color-outline-pink);
+  --color-brand-outline-yellow: var(--color-outline-yellow);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-rounded: var(--font-rounded);
@@ -54,5 +62,116 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
+  }
+}
+
+/*
+ * ヒーロー背景のパステルピンクの水玉が、ポップコーンのように
+ * ポンポンと膨らんでは消えるアニメーション。
+ */
+@keyframes pop-dot {
+  0%,
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  80% {
+    transform: scale(1.05);
+    opacity: 0.6;
+  }
+}
+
+.pop-dot {
+  animation-name: pop-dot;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-dot {
+    animation: none;
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+
+/* ヒーロー見出し文字の塗りをゆっくり流れるグラデーションで彩る */
+@keyframes text-gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.text-gradient-anim {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-pink-deep),
+    var(--color-ink),
+    var(--color-outline-yellow),
+    var(--color-ink),
+    var(--color-pink-deep)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-gradient-shift 6s ease-in-out infinite;
+}
+
+/* ヒーロー文言の初回フェードイン(ふわっと下から現れる) */
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-fade-up > * {
+  opacity: 0;
+  animation: hero-fade-up 0.8s ease-out forwards;
+}
+
+.hero-fade-up > *:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.hero-fade-up > *:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.hero-fade-up > *:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.hero-fade-up > *:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.hero-fade-up > *:nth-child(5) {
+  animation-delay: 0.6s;
+}
+.hero-fade-up > *:nth-child(6) {
+  animation-delay: 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-gradient-anim {
+    animation: none;
+  }
+  .hero-fade-up > * {
+    animation: none;
+    opacity: 1;
   }
 }

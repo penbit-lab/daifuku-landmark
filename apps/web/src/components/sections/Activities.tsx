@@ -1,4 +1,5 @@
 import Image from "next/image";
+import FadeIn from "@/components/FadeIn";
 
 const ACTIVITIES = [
   {
@@ -50,41 +51,40 @@ const ACTIVITIES = [
 
 export default function Activities() {
   return (
-    <section className="bg-brand-pink/20 px-4 py-24">
+    <section id="activities" className="bg-brand-pink/20 px-4 py-24">
       <div className="mx-auto w-full max-w-5xl">
-        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+        <p className="font-[family-name:var(--font-rounded)] text-sm sm:text-base font-bold tracking-widest text-brand-pink-deep">
           ACTIVITIES
         </p>
-        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal sm:text-4xl md:text-5xl">
           具体的な活動内容
         </h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-brand-charcoal/70">
+        <p className="mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-brand-charcoal/70">
           好きなこと・出来ることをお仕事として実現。イラスト・動画・商品の制作活動から、
           VTuberなどのボイス活動、軽作業やSNS運用まで、幅広いプログラムをご用意しています。
         </p>
 
         <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3">
-          {ACTIVITIES.map((activity) => (
-            <div
-              key={activity.title}
-              className="flex flex-col items-center rounded-3xl bg-brand-yellow/30 p-5 text-center shadow-sm"
-            >
-              <div className="relative h-28 w-28 sm:h-32 sm:w-32">
-                <Image
-                  src={activity.image}
-                  alt={activity.title}
-                  fill
-                  sizes="128px"
-                  className="object-contain"
-                />
+          {ACTIVITIES.map((activity, i) => (
+            <FadeIn key={activity.title} delay={(i % 3) * 130}>
+              <div className="flex h-full flex-col items-center rounded-3xl bg-brand-yellow/30 p-5 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg">
+                <div className="relative h-28 w-28 sm:h-32 sm:w-32">
+                  <Image
+                    src={activity.image}
+                    alt={activity.title}
+                    fill
+                    sizes="128px"
+                    className="object-contain"
+                  />
+                </div>
+                <h3 className="mt-2 font-[family-name:var(--font-rounded)] text-lg sm:text-xl font-bold text-brand-charcoal">
+                  {activity.title}
+                </h3>
+                <p className="mt-2 text-sm sm:text-base leading-relaxed text-brand-charcoal/70">
+                  {activity.text}
+                </p>
               </div>
-              <h3 className="mt-2 font-[family-name:var(--font-rounded)] text-base font-bold text-brand-charcoal">
-                {activity.title}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-brand-charcoal/70">
-                {activity.text}
-              </p>
-            </div>
+            </FadeIn>
           ))}
         </div>
       </div>

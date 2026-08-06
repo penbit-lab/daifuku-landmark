@@ -2,12 +2,12 @@ import type { NewsArticle } from "@daihuku/shared-types";
 
 export default function NewsList({ articles }: { articles: NewsArticle[] }) {
   return (
-    <section className="bg-white px-4 py-24">
+    <section id="news" className="bg-white px-4 py-24">
       <div className="mx-auto w-full max-w-5xl">
-        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+        <p className="font-[family-name:var(--font-rounded)] text-sm sm:text-base font-bold tracking-widest text-brand-pink-deep">
           NEWS
         </p>
-        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal sm:text-4xl md:text-5xl">
           お知らせ
         </h2>
         {articles.length === 0 ? (

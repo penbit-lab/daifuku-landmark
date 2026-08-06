@@ -33,12 +33,12 @@ export default function BoothCarousel({
   const duration = `${Math.max(products.length * 4, 20)}s`;
 
   return (
-    <section className="bg-brand-pink/25 py-24">
+    <section id="products" className="bg-brand-pink/25 py-24">
       <div className="mx-auto w-full max-w-5xl px-4">
-        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+        <p className="font-[family-name:var(--font-rounded)] text-sm sm:text-base font-bold tracking-widest text-brand-pink-deep">
           PRODUCTS
         </p>
-        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal sm:text-4xl md:text-5xl">
           商品紹介
         </h2>
       </div>

@@ -9,6 +9,7 @@ import NewsList from "@/components/sections/NewsList";
 import Company from "@/components/sections/Company";
 import Flow from "@/components/sections/Flow";
 import QA from "@/components/sections/QA";
+import Access from "@/components/sections/Access";
 import Contact from "@/components/sections/Contact";
 import { getBoothProducts, getNewsArticles } from "@/lib/api";
 
@@ -28,10 +29,11 @@ export default async function Home() {
       <Media />
       <BoothCarousel products={products} />
       <NewsList articles={articles} />
-      <Company />
       <Flow />
       <QA />
+      <Access />
       <Contact />
+      <Company />
     </div>
   );
 }

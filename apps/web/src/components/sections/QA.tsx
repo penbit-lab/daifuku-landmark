@@ -19,12 +19,12 @@ const QA_LIST = [
 
 export default function QA() {
   return (
-    <section className="bg-white px-4 py-24">
+    <section id="qa" className="bg-white px-4 py-24">
       <div className="mx-auto w-full max-w-3xl">
-        <p className="font-[family-name:var(--font-rounded)] text-sm font-bold tracking-widest text-brand-pink-deep">
+        <p className="font-[family-name:var(--font-rounded)] text-sm sm:text-base font-bold tracking-widest text-brand-pink-deep">
           Q&amp;A
         </p>
-        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal">
+        <h2 className="mt-2 font-[family-name:var(--font-rounded)] text-3xl font-black text-brand-charcoal sm:text-4xl md:text-5xl">
           よくあるご質問
         </h2>
 
@@ -34,7 +34,7 @@ export default function QA() {
               key={item.q}
               className="group rounded-2xl border border-brand-pink/50 bg-brand-pink/10 p-5 open:bg-brand-pink/20"
             >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-bold text-brand-charcoal">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-base font-bold text-brand-charcoal sm:text-lg">
                 <span className="flex gap-3">
                   <span className="text-brand-pink-deep">Q</span>
                   {item.q}
@@ -43,7 +43,7 @@ export default function QA() {
                   +
                 </span>
               </summary>
-              <p className="mt-3 flex gap-3 text-sm leading-relaxed text-brand-charcoal/70">
+              <p className="mt-3 flex gap-3 text-base sm:text-lg leading-relaxed text-brand-charcoal/70">
                 <span className="text-brand-pink-deep">A</span>
                 {item.a}
               </p>

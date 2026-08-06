@@ -17,14 +17,14 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
         <Link
           href="/"
-          className="font-[family-name:var(--font-rounded)] text-lg font-bold text-brand-charcoal"
+          className="font-[family-name:var(--font-rounded)] text-xl font-bold text-brand-charcoal"
           onClick={() => setIsOpen(false)}
         >
           ランドマーク
         </Link>
 
         {/* デスクトップ: メニューバー */}
-        <nav className="hidden gap-8 text-sm font-medium text-brand-charcoal sm:flex">
+        <nav className="hidden items-center gap-8 text-base font-medium text-brand-charcoal sm:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
@@ -34,6 +34,12 @@ export default function Header() {
               {link.label}
             </Link>
           ))}
+          <Link
+            href="/contact"
+            className="rounded-full bg-brand-pink-deep px-5 py-2 font-[family-name:var(--font-rounded)] text-sm font-bold text-white shadow-sm transition-transform hover:scale-105 hover:shadow-md"
+          >
+            お問い合わせ
+          </Link>
         </nav>
 
         {/* モバイル: ハンバーガーメニュー */}
