@@ -16,11 +16,26 @@ pnpm workspacesでワークスペース分割している。
 daihuku-landmark/
 ├── apps/
 │   ├── web/                ← Next.js (Cloudflare Pages想定、App Router)
+│   │   ├── public/staff/   ← スタッフ紹介用画像(snabi.jpから転記)
+│   │   └── src/
+│   │       ├── app/
+│   │       │   ├── page.tsx              ← トップページ(全セクションを並べる)
+│   │       │   ├── contact/page.tsx      ← お問い合わせページ
+│   │       │   ├── thanks/page.tsx       ← フォーム送信後のサンクスページ
+│   │       │   ├── news/page.tsx         ← お知らせ一覧ページ
+│   │       │   ├── sitemap.ts / robots.ts
+│   │       │   └── opengraph-image.tsx   ← 動的OGP画像生成(next/og)
+│   │       └── components/
+│   │           ├── sections/             ← ページ内の各セクション(1セクション1ファイル)
+│   │           ├── LayeredText.tsx       ← 袋文字風レイヤードテキスト
+│   │           ├── PopDots.tsx           ← Hero背景の水玉アニメーション
+│   │           ├── FadeIn.tsx            ← スクロール連動フェードイン
+│   │           └── FloatingContactButton.tsx
 │   └── api/                ← Worker (daihuku-api)
 │       ├── .dev.vars       ← ローカル開発用のmicroCMS APIキー(gitignore済み)
 │       ├── .dev.vars.example
 │       └── src/
-│           └── index.ts    ← Workerエントリポイント(fetchハンドラ)。microCMSから商品を取得
+│           └── index.ts    ← Workerエントリポイント(fetchハンドラ)。microCMSから商品・お知らせを取得
 ├── packages/
 │   └── shared-types/       ← 商品・microCMS等の型定義を共有
 ├── package.json             ← pnpm workspaces
@@ -36,14 +51,17 @@ Pages/WorkersともにCloudflareへのデプロイはディレクトリ単位で
 - Next.js 16(App Router)を `@cloudflare/next-on-pages` アダプタでデプロイ想定
   (Cloudflareは`@opennextjs/cloudflare`への移行を推奨しているため、実デプロイ前に再検討の余地あり)
 - Tailwind CSS v4、フォントは`Zen Maru Gothic`
-- トップページは`scroll-snap`でセクションごとにフルスクリーン切り替え
+- トップページは通常のスクロール(`scroll-snap`は不採用)。Heroのみ`min-h-dvh`で
+  ファーストビューいっぱいに表示し、以降のセクションは`py-24`程度の余白で縦に並ぶ
 
 ### バックエンド: Cloudflare Worker(`daihuku-api`、未デプロイ)
 - Next.js側からfetchで内部API的に呼び出す想定
 - 現状のエンドポイント:
   - `GET /booth/products` → 商品一覧(microCMSの`products` APIを読むだけ)
+  - `GET /news` → お知らせ・コラム一覧(microCMSの`news` APIを読むだけ、詳細は後述)
   - `GET /x/timeline` → 未実装のスタブ(常に空配列)
-  - `POST /contact` → 未実装のスタブ(常に`{ok:true}`を返すだけ、メール送信は未実装)
+  - `POST /contact` → 未実装のスタブ(常に`{ok:true}`を返すだけ、メール送信は未実装。Resend連携方針は
+    [メール送信(Resend)](#メール送信resend連携方針)を参照)
 
 ### 商品データはmicroCMSで管理する(スクレイピング方式から移行)
 **重要な設計変更**: 当初はBOOTH・tTrinity・BASEの3ショップをスクレイピングし、
@@ -54,13 +72,14 @@ GitHub Actions経由でCloudflare KVに書き込む方式だった。しかしBO
 `booth-mock.ts` / `sync-products.ts` / `.github/workflows/sync-products.yml`)は削除済み。
 
 ```
-[microCMS: daihuku-landmark]  ← 商品を手動登録(API名「商品」, エンドポイント products)
-       │ GET /api/v1/products (X-MICROCMS-API-KEY ヘッダー)
+[microCMS: daihuku-landmark]  ← 商品(products)・お知らせ/コラム(news)を手動登録
+       │ GET /api/v1/{products,news} (X-MICROCMS-API-KEY ヘッダー)
        ▼
 [Worker: daihuku-api]
   ├─ /booth/products  → microCMSから取得しBoothProduct[]へ整形して返す
+  ├─ /news            → microCMSから取得しNewsArticle[]へ整形して返す
   ├─ /x/timeline      → 未実装
-  └─ /contact         → 未実装(メール送信は今後Resend等と連携予定)
+  └─ /contact         → 未実装(メール送信は今後Resendと連携予定)
        │ fetch(内部API呼び出し)
        ▼
 [Next.js on Pages]  ← フロント(SSR)
@@ -77,30 +96,91 @@ microCMSの`products` APIスキーマ:
 | shop | ショップ | セレクトフィールド | `booth` / `ttrinity` / `base` |
 | url | 購入リンク | テキストフィールド | |
 
+microCMSの`news`(お知らせ・コラム) APIスキーマ:
+
+| フィールドID | 表示名 | 種類 | 備考 |
+|---|---|---|---|
+| title | タイトル | テキストフィールド | 必須 |
+| image | 画像 | 画像 | 任意 |
+| author | 著者 | セレクトフィールド | スタッフ名から選択(下記スタッフ一覧を参照) |
+| type | 種別 | セレクトフィールド | `お知らせ` / `コラム`、必須 |
+| content | 本文 | テキストエリア | 任意 |
+
+> **注意**: microCMSのセレクトフィールドは単一選択でも配列(`string[]`)で返る。
+> Worker側(`toNewsArticle`)で`[0]`を取り出してフロントには単一の文字列として渡している。
+> 新しくセレクトフィールドを追加する際はこの点を忘れないこと。
+
+フロント(`NewsList.tsx`)ではシンプルな一行表示(サムネイル画像・種別バッジ・タイトル・
+日付/著者)にしている。
+
+### スタッフ情報
+トップページの「スタッフ紹介」セクション(`Staff.tsx`)と`layout.tsx`の構造化データ
+(`employee`)は、[snabi.jp掲載の同事業所ページ](https://snabi.jp/facility/28813)の
+「スタッフの声」から実データ(名前・役職・コメント・画像)を取得して転記したもの。
+画像は`public/staff/`にダウンロードして自前配信している(外部ホットリンクなし)。
+スタッフの追加・変更があった場合はsnabi.jp側の情報と揃えるか、クライアントに確認すること。
+
 ### データストア
-- **microCMS** (`daihuku-landmark`サービス): 商品管理(`products` API)。お知らせ機能は未着手
+- **microCMS** (表示名は`daifuku-landmark`だが、**管理画面のサブドメイン/API呼び出し先は
+  変更前の`daihuku-landmark`のまま**。`https://daihuku-landmark.microcms.io/api/v1/...`
+  で変わらずアクセスできる。紛らわしいので要注意):
+  - `products` API: 商品管理
+  - `news` API: お知らせ・コラム管理(上記参照)
   - APIキーはWorkerの環境変数 `MICROCMS_API_KEY`(シークレット)として設定。
     ローカル開発では `apps/api/.dev.vars` に記載(gitignore済み、`.dev.vars.example`参照)。
     本番デプロイ時は `wrangler secret put MICROCMS_API_KEY` で設定する
 - Cloudflare KVは商品データ用途では使用しなくなった(旧`daihuku-cache`は未使用、削除は未実施)
 
+### メール送信(Resend)連携方針
+問い合わせフォーム(`POST /contact`)からのメール送信は[Resend](https://resend.com)を
+使う予定。設計上の注意点:
+
+- **アカウント作成はエージェントが代行できない**(認証情報を扱う操作のため)。
+  クライアント/開発者自身がGmailアドレスでResendに登録し、APIキーを発行する必要がある。
+- **送信元(From)を任意のGmailアドレスにすることはできない**。Resendはドメイン単位で
+  DNS認証(SPF/DKIM)を行う仕組みのため、`gmail.com`のような他社ドメインは検証できない。
+  独自ドメイン(`daihuku-landmark.com`)を認証するまでは、送信元はResendが用意する
+  サンドボックス用アドレス`onboarding@resend.dev`に固定される。
+- **ドメイン未認証(サンドボックス)状態では、送信先もResendアカウント登録に使った
+  メールアドレス宛にしか送れない**。本番で任意の宛先(利用者・クライアント)に送るには
+  ドメイン認証(DNSレコード追加)が必須。デプロイ保留方針と合わせて、認証は
+  本番デプロイ承認のタイミングでまとめて行うのが手戻りが少ない。
+- クライアントのGmail宛に通知を届けたい場合は「宛先(To)」または返信先
+  (`Reply-To`ヘッダー)にそのGmailアドレスを設定すればよい(送信元をGmailに
+  偽装する必要はないし、できない)。
+- ローカルの`wrangler dev`から直接Resend APIを呼び出せるため、**本番デプロイなしで
+  動作確認が可能**(`RESEND_API_KEY`を`.dev.vars`に追記するだけ)。
+- Resendにもチーム招待機能(Owner/Member程度のシンプルな権限)があり、動作確認が
+  済んだ後にクライアントを招待する形で権限移譲できる。
+
 ## 実装状況
 
 ### ✅ 実装済み
 - モノレポ雛形(pnpm workspaces、Next.js・Worker・shared-types)
-- トップページのセクション骨格(Hero / BOOTH商品カルーセル / お知らせ / X投稿)、
-  scroll-snapによるフルスクリーン切り替え
-- レスポンシブヘッダー(デスクトップ:メニューバー、モバイル:ハンバーガー)
-- Heroのビジュアル(Zen Maru Gothicフォント + 袋文字表現、旧サイトのテイストを再現)
-- 問い合わせフォームUI(`/contact`ページ、送信先Workerはスタブ)
+- トップページの全セクション(Hero / Service / About / Staff / Activities / Voice /
+  Media / 商品カルーセル / お知らせ・コラム / Flow / Q&A / Access / Contact / Company)
+- レスポンシブヘッダー(デスクトップ:メニューバー+CTAボタン、モバイル:ハンバーガー)、
+  スクロール後に出現するフローティングお問い合わせボタン
+- Heroのビジュアル(Zen Maru Gothicフォント + 3層アウトラインの袋文字表現
+  `LayeredText`、グラデーションアニメーション、パステル水玉の背景アニメーション`PopDots`、
+  キャラクター画像を左下に余白なく最大表示するレスポンシブ計算)
+- 各セクションのスクロール連動フェードインアニメーション(`FadeIn`)
+- 問い合わせフォーム(`/contact`ページ、`ContactForm.tsx`)、送信成功時は`/thanks`へ遷移。
+  送信先WorkerはスタブでResend連携は未実装
 - 商品カルーセルのUI(全幅表示、自動横スクロール、画像表示)
-- microCMSでの商品管理(`daihuku-landmark`サービス、`products` API)。Workerがこれを読んで商品一覧を返す
+- microCMSでの商品管理(`products` API)。Workerがこれを読んで商品一覧を返す
+- microCMSでのお知らせ・コラム管理(`news` API)。Workerの`/news`が整形して返し、
+  トップページに一行リスト表示
+- スタッフ紹介セクション、構造化データ(JSON-LD `LocalBusiness`/`employee`)
+- SEO対策一式(`layout.tsx`のmetadata、`sitemap.ts`、`robots.ts`、
+  動的OGP画像`opengraph-image.tsx`、旧サイトからのfavicon移植)
+- Googleマップ埋め込み・駅からの道案内動画(YouTube Shorts)を含むAccessセクション
 
 ### 🚧 未実装
 - microCMSへの商品データ移行(現状0件登録、実運用にはクライアントによる登録作業が必要)
 - X投稿取得・表示
-- microCMS連携(お知らせ機能)
-- メール送信(Resend等との連携、Turnstile導入)
+- メール送信(Resend連携、Turnstile導入。方針は上記「メール送信(Resend)連携方針」を参照。
+  クライアントによるResendアカウント作成・APIキー発行待ち)
 - Web(Pages)・API(Worker)の本番デプロイ(クライアント承認待ち)
 
 ## 備考

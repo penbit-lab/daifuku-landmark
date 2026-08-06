@@ -11,6 +11,7 @@ import Flow from "@/components/sections/Flow";
 import QA from "@/components/sections/QA";
 import Access from "@/components/sections/Access";
 import Contact from "@/components/sections/Contact";
+import Staff from "@/components/sections/Staff";
 import { getBoothProducts, getNewsArticles } from "@/lib/api";
 
 export default async function Home() {
@@ -33,6 +34,7 @@ export default async function Home() {
       <QA />
       <Access />
       <Contact />
+      <Staff />
       <Company />
     </div>
   );

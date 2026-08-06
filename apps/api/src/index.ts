@@ -1,4 +1,10 @@
-import type { BoothProduct, MicroCMSListResponse, MicroCMSProduct } from "@daihuku/shared-types";
+import type {
+  BoothProduct,
+  MicroCMSListResponse,
+  MicroCMSNews,
+  MicroCMSProduct,
+  NewsArticle,
+} from "@daihuku/shared-types";
 
 export interface Env {
   MICROCMS_SERVICE_DOMAIN: string;
@@ -29,6 +35,31 @@ async function getProducts(env: Env): Promise<BoothProduct[]> {
   return data.contents.map(toBoothProduct);
 }
 
+function toNewsArticle(news: MicroCMSNews): NewsArticle {
+  return {
+    id: news.id,
+    title: news.title,
+    image: news.image?.url ?? "",
+    author: news.author?.[0] ?? "",
+    type: news.type[0] ?? "お知らせ",
+    content: news.content ?? "",
+    publishedAt: news.publishedAt,
+    revisedAt: news.revisedAt,
+  };
+}
+
+async function getNews(env: Env): Promise<NewsArticle[]> {
+  const res = await fetch(
+    `https://${env.MICROCMS_SERVICE_DOMAIN}.microcms.io/api/v1/news?limit=100`,
+    { headers: { "X-MICROCMS-API-KEY": env.MICROCMS_API_KEY } },
+  ).catch(() => null);
+
+  if (!res || !res.ok) return [];
+
+  const data = (await res.json()) as MicroCMSListResponse<MicroCMSNews>;
+  return data.contents.map(toNewsArticle);
+}
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
@@ -36,6 +67,11 @@ export default {
     if (url.pathname === "/booth/products") {
       const products = await getProducts(env);
       return Response.json({ products });
+    }
+
+    if (url.pathname === "/news") {
+      const articles = await getNews(env);
+      return Response.json({ articles });
     }
 
     if (url.pathname === "/x/timeline") {

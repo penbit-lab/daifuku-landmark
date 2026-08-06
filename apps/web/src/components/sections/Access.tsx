@@ -1,7 +1,19 @@
 const ACCESS_VIDEOS = [
-  { id: "eo_CW2kOVbk", title: "みなとみらい線馬車道駅からの道案内" },
-  { id: "5Tn9u2jSIys", title: "地下鉄関内駅からの道案内 その1" },
-  { id: "qB0lQLVHc7w", title: "地下鉄関内駅からの道案内 その2" },
+  {
+    id: "eo_CW2kOVbk",
+    station: "みなとみらい線 馬車道駅から",
+    title: "みなとみらい線馬車道駅からの道案内",
+  },
+  {
+    id: "5Tn9u2jSIys",
+    station: "地下鉄 関内駅から その1",
+    title: "地下鉄関内駅からの道案内 その1",
+  },
+  {
+    id: "qB0lQLVHc7w",
+    station: "地下鉄 関内駅から その2",
+    title: "地下鉄関内駅からの道案内 その2",
+  },
 ];
 
 export default function Access() {
@@ -41,19 +53,21 @@ export default function Access() {
           </h3>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             {ACCESS_VIDEOS.map((video) => (
-              <div
-                key={video.id}
-                className="overflow-hidden rounded-3xl bg-black shadow-lg"
-              >
-                <div className="aspect-[9/16] w-full">
-                  <iframe
-                    title={video.title}
-                    src={`https://www.youtube.com/embed/${video.id}`}
-                    className="h-full w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    loading="lazy"
-                  />
+              <div key={video.id}>
+                <p className="mb-3 text-center text-sm font-bold text-brand-pink-deep sm:text-base">
+                  {video.station}
+                </p>
+                <div className="overflow-hidden rounded-3xl bg-black shadow-lg">
+                  <div className="aspect-[9/16] w-full">
+                    <iframe
+                      title={video.title}
+                      src={`https://www.youtube.com/embed/${video.id}`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      loading="lazy"
+                    />
+                  </div>
                 </div>
               </div>
             ))}

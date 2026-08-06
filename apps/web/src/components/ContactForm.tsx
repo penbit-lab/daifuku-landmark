@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
-type Status = "idle" | "submitting" | "success" | "error";
+type Status = "idle" | "submitting" | "error";
 
 const inputClass =
   "w-full rounded-xl border border-brand-pink/60 bg-white px-4 py-3 text-base text-brand-charcoal outline-none transition-colors focus:border-brand-pink-deep";
@@ -12,6 +13,7 @@ const labelClass = "block text-base font-bold text-brand-charcoal";
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
+  const router = useRouter();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,7 +26,11 @@ export default function ContactForm() {
         body: JSON.stringify(Object.fromEntries(formData)),
         headers: { "Content-Type": "application/json" },
       });
-      setStatus(res.ok ? "success" : "error");
+      if (res.ok) {
+        router.push("/thanks");
+        return;
+      }
+      setStatus("error");
     } catch {
       setStatus("error");
     }
@@ -91,11 +97,6 @@ export default function ContactForm() {
       >
         {status === "submitting" ? "送信中..." : "送信する"}
       </button>
-      {status === "success" && (
-        <p className="text-center text-sm font-bold text-brand-pink-deep">
-          送信しました。ご連絡ありがとうございます。
-        </p>
-      )}
       {status === "error" && (
         <p className="text-center text-sm font-bold text-red-500">
           送信に失敗しました。時間をおいて再度お試しください。
