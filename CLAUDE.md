@@ -8,6 +8,16 @@ Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API)構成で構築す�
 ともに**本番デプロイは行わない**方針([[project_deploy_hold]]参照)。GitHubには
 リポジトリ(`penbit-lab/daifuku-landmark`)としてpush済み。
 
+**表記・ドメインについて**: 今後、プロジェクトの表記は**`daifuku-landmark`に統一**する
+(2026-08-06にユーザーから指示)。新サイトの本番ドメインも**`daifuku-landmark.com`あたりを
+予定**している(2026-08-06時点、正式決定ではない)。ただし以下は実体が変わっていない/
+変更が明言されていないため、コード上はそのまま`daihuku-landmark`表記を使う必要がある:
+- microCMSの実際のAPIサブドメイン: `https://daihuku-landmark.microcms.io/...`
+  (管理画面の表示名だけ`daifuku-landmark`に変更済みで、サブドメイン自体は未変更)
+- 既存(旧)サイトのドメイン: `https://daihuku-landmark.com/`
+- 新ドメインが正式決定したら、`apps/web/src/app/layout.tsx`のSITE_URL、
+  `sitemap.ts`・`robots.ts`の`SITE_URL`を更新すること。
+
 ## リポジトリ構成
 単一サイト・小規模開発のため、Pages(フロント)とWorker(API)は**モノレポ(1リポジトリ)**で管理する。
 pnpm workspacesでワークスペース分割している。
