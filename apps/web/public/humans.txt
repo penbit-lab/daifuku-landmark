@@ -1,0 +1,7 @@
+/* TEAM */
+	Developer: Penbit-Lab (takuto furuya)
+
+/* SITE */
+	Name: 就労継続支援B型 ランドマーク
+	Language: Japanese
+	Doctype: HTML5

@@ -45,6 +45,10 @@ export const metadata: Metadata = {
     "ランドマーク",
   ],
   authors: [{ name: "大福株式会社" }],
+  other: {
+    "developer": "Penbit-Lab (takuto furuya)",
+    "copyright": "© 2026 Penbit-Lab (takuto furuya)",
+  },
   alternates: {
     canonical: "/",
   },
@@ -132,6 +136,11 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `console.log("%cDeveloped by Penbit-Lab (takuto furuya)", "font-size:14px;font-weight:bold;color:#e8788a;");`,
+          }}
         />
         <Header />
         <main className="flex-1">{children}</main>
