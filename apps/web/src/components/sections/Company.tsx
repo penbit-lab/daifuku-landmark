@@ -1,6 +1,6 @@
 const COMPANY_INFO = [
   { label: "社名", value: "大福株式会社" },
-  { label: "代表", value: "西澤太一" },
+  { label: "共同代表", value: "大塚達 / 西澤太一" },
   { label: "事業所名", value: "就労継続支援B型ランドマーク" },
   { label: "定員", value: "20名" },
   { label: "住所", value: "横浜市中区弁天通2-29 森藤ビル301" },

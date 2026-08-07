@@ -169,6 +169,20 @@ microCMSの`news`(お知らせ・コラム) APIスキーマ:
 - Resendにもチーム招待機能(Owner/Member程度のシンプルな権限)があり、動作確認が
   済んだ後にクライアントを招待する形で権限移譲できる。
 
+**代替候補: Cloudflare Email Sending**(2026-08-07時点、未採用・検討中)
+- Web/APIともにCloudflare Worker構成に統一したため、Cloudflare純正の
+  [Email Sending](https://developers.cloudflare.com/email-service/)(`send_email`
+  バインディング、`env.EMAIL.send()`)も選択肢になりうる。APIキー不要・追加課金なしで
+  Workerと相性が良い
+- ただし**Resendと違いサンドボックス相当の仕組みがなく、`wrangler email sending enable
+  <domain>`によるドメイン認証を先に済ませない限り一切送信できない**(テスト目的でも
+  不可)。現状は独自ドメイン未確定・本番デプロイ保留中([[project_deploy_hold]])のため、
+  今すぐ乗り換えるとローカル動作確認すらできなくなる
+- 結論: ドメインが正式決定し本番デプロイ承認のタイミングでDNS認証を行う際に、
+  Resendのまま独自ドメインを認証するか、Cloudflare Email Sendingに乗り換えるかを
+  改めて比較検討する。それまでは現行のResend実装([[project_workers_migration]]の
+  `POST /contact`実装)を維持する
+
 ## 実装状況
 
 ### ✅ 実装済み
