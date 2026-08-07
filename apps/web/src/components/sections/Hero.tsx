@@ -45,7 +45,7 @@ export default function Hero() {
         <p className="mt-4 ml-auto max-w-xs text-xs leading-relaxed text-brand-charcoal/70 sm:max-w-md sm:text-sm md:text-base lg:max-w-lg lg:text-lg 2xl:max-w-2xl 2xl:text-2xl">
           あなたの&ldquo;好き&rdquo;と&ldquo;想い&rdquo;をカタチにする。
           イラスト・動画・音楽制作など、次世代エンターテインメントの
-          <span className="whitespace-nowrap">就労継続支援B型</span>です。
+          <span className="whitespace-nowrap">就労継続支援B型です。</span>
         </p>
 
         {/* クイックファクト: 事業所の特徴を一目で伝えるバッジ */}
@@ -83,7 +83,7 @@ export default function Hero() {
         この2つの小さい方(min)を採用することで、無駄に控えめにならず
         キャラクターが欠ける場合だけ自動で縮小される。
       */}
-      <div className="absolute -bottom-16 -left-6 z-10 aspect-square w-[min(calc(72vw_+_1.5rem),calc(108dvh_+_4rem))] max-w-3xl sm:-bottom-20 sm:-left-10 sm:w-[min(calc(60vw_+_2.5rem),calc(108dvh_+_5rem))] sm:max-w-4xl lg:w-[min(calc(55vw_+_2.5rem),calc(108dvh_+_5rem))] lg:max-w-5xl 2xl:w-[min(calc(64vw_+_2.5rem),calc(108dvh_+_5rem))] 2xl:max-w-6xl">
+      <div className="absolute -bottom-2 -left-6 z-10 aspect-square w-[min(calc(112vw_+_1rem),calc(108dvh_+_4rem))] max-w-3xl sm:-bottom-20 sm:-left-10 sm:w-[min(calc(60vw_+_2.5rem),calc(108dvh_+_5rem))] sm:max-w-4xl lg:w-[min(calc(55vw_+_2.5rem),calc(108dvh_+_5rem))] lg:max-w-5xl 2xl:w-[min(calc(64vw_+_2.5rem),calc(108dvh_+_5rem))] 2xl:max-w-6xl">
         <Image
           src="/IMG_0666.PNG"
           alt="利用者様が制作したオリジナルイラスト作品"
