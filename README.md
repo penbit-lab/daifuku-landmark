@@ -5,7 +5,7 @@ daihuku-landmark.com リニューアルプロジェクト。プロジェクト�
 
 pnpm workspacesによるモノレポ構成:
 
-- `apps/web` — Next.js(フロントエンド、Cloudflare Pages想定)
+- `apps/web` — Next.js(フロントエンド、`@opennextjs/cloudflare`でCloudflare Workerとしてデプロイ)
 - `apps/api` — Cloudflare Worker(バックエンドAPI)
 - `packages/shared-types` — フロント/バックエンド共有の型定義
 
@@ -71,15 +71,24 @@ pnpm --filter api dev
 ## ビルド
 
 ```bash
-# Next.jsの本番ビルド
+# Next.jsの本番ビルド(型チェック含む)
 pnpm --filter web build
 
-# Cloudflare Pages向けビルド(@cloudflare/next-on-pages)
-pnpm --filter web run pages:build
+# Cloudflare Worker向けビルド(@opennextjs/cloudflare、.open-next/ に出力)
+pnpm --filter web run cf:build
+
+# ビルド成果物をwrangler devでローカルプレビュー(本番相当のWorkerランタイム)
+pnpm --filter web run cf:preview
 
 # Workerの型チェック
 pnpm --filter api exec tsc --noEmit
 ```
+
+`apps/web`は`@opennextjs/cloudflare`により単一のCloudflare Worker(`daihuku-web`)として
+ビルド・デプロイする(旧`@cloudflare/next-on-pages`によるPages向けビルドから移行済み、
+2026-08-07)。画像最適化(`next/image`)はCloudflare Imagesの追加課金・設定を避けるため
+`next.config.ts`で`images.unoptimized: true`にしている。将来的に最適化が必要になった場合は
+`wrangler.jsonc`に`images`バインディングを追加する形で対応できる。
 
 ## 商品データの管理(microCMS)
 

@@ -2,9 +2,9 @@
 
 ## プロジェクト概要
 既存サイト(https://daihuku-landmark.com/)のリニューアル。
-Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API)構成で構築する。
+Next.js(SSR/SSG)+ Cloudflare Workers(Web・API双方)構成で構築する。
 
-**現在の状態**: ローカル開発中。クライアントの正式承認が出るまで、Web(Pages)・API(Worker)
+**現在の状態**: ローカル開発中。クライアントの正式承認が出るまで、Web(Worker)・API(Worker)
 ともに**本番デプロイは行わない**方針([[project_deploy_hold]]参照)。GitHubには
 リポジトリ(`penbit-lab/daifuku-landmark`)としてpush済み。
 
@@ -19,13 +19,15 @@ Next.js(SSR/SSG)+ Cloudflare Pages + Cloudflare Workers(API)構成で構築す�
   `sitemap.ts`・`robots.ts`の`SITE_URL`を更新すること。
 
 ## リポジトリ構成
-単一サイト・小規模開発のため、Pages(フロント)とWorker(API)は**モノレポ(1リポジトリ)**で管理する。
-pnpm workspacesでワークスペース分割している。
+単一サイト・小規模開発のため、web(フロント)とapi(API)、いずれもCloudflare Workerとして
+**モノレポ(1リポジトリ)**で管理する。pnpm workspacesでワークスペース分割している。
 
 ```
 daihuku-landmark/
 ├── apps/
-│   ├── web/                ← Next.js (Cloudflare Pages想定、App Router)
+│   ├── web/                ← Next.js (App Router、@opennextjs/cloudflareでWorker化)
+│   │   ├── wrangler.jsonc  ← Worker設定(name: daihuku-web、assetsバインディング等)
+│   │   ├── open-next.config.ts
 │   │   ├── public/staff/   ← スタッフ紹介用画像(snabi.jpから転記)
 │   │   └── src/
 │   │       ├── app/
@@ -52,14 +54,18 @@ daihuku-landmark/
 └── CLAUDE.md
 ```
 
-Pages/WorkersともにCloudflareへのデプロイはディレクトリ単位で完結するため、
-モノレポでも各アプリは独立してビルド・デプロイできる。
+web/apiともにCloudflareへのデプロイはディレクトリ単位で完結するため、
+モノレポでも各アプリは独立してビルド・デプロイできる(それぞれ別のWorkerとしてデプロイされる)。
 
 ## 技術スタック・アーキテクチャ
 
-### フロントエンド: Cloudflare Pages(未デプロイ)
-- Next.js 16(App Router)を `@cloudflare/next-on-pages` アダプタでデプロイ想定
-  (Cloudflareは`@opennextjs/cloudflare`への移行を推奨しているため、実デプロイ前に再検討の余地あり)
+### フロントエンド: Cloudflare Worker(`daihuku-web`、未デプロイ)
+- Next.js 16(App Router)を `@opennextjs/cloudflare` アダプタでビルドし、単一のWorker
+  としてデプロイする想定(2026-08-07、`@cloudflare/next-on-pages`によるPages向け構成
+  から移行。移行の背景は[[project_workers_migration]]参照)
+- 画像最適化(`next/image`)はCloudflare Imagesの追加課金・設定を避けるため
+  `next.config.ts`で`images.unoptimized: true`にしている。最適化が必要になれば
+  `wrangler.jsonc`に`images`バインディングを追加する形で対応可能
 - Tailwind CSS v4、フォントは`Zen Maru Gothic`
 - トップページは通常のスクロール(`scroll-snap`は不採用)。Heroのみ`min-h-dvh`で
   ファーストビューいっぱいに表示し、以降のセクションは`py-24`程度の余白で縦に並ぶ
@@ -92,7 +98,7 @@ GitHub Actions経由でCloudflare KVに書き込む方式だった。しかしBO
   └─ /contact         → 未実装(メール送信は今後Resendと連携予定)
        │ fetch(内部API呼び出し)
        ▼
-[Next.js on Pages]  ← フロント(SSR)
+[Next.js on Worker(daihuku-web)]  ← フロント(SSR)
 ```
 
 microCMSの`products` APIスキーマ:
@@ -191,7 +197,7 @@ microCMSの`news`(お知らせ・コラム) APIスキーマ:
 - X投稿取得・表示
 - メール送信(Resend連携、Turnstile導入。方針は上記「メール送信(Resend)連携方針」を参照。
   クライアントによるResendアカウント作成・APIキー発行待ち)
-- Web(Pages)・API(Worker)の本番デプロイ(クライアント承認待ち)
+- Web(Worker)・API(Worker)の本番デプロイ(クライアント承認待ち)
 
 ## 備考
 - 既存サイトの内容・デザインの詳細は別途ヒアリング・確認が必要
