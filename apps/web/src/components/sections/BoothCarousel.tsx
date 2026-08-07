@@ -24,11 +24,16 @@ function ProductCard({ product }: { product: BoothProduct }) {
   );
 }
 
+// カード1枚分の目安幅+gap(sm:224px+16px)を基準に、画面に収まりきる件数までは
+// ループ演出なしで静的表示する(件数が少ないと同じ商品が2回流れて見えるため)
+const MARQUEE_MIN_PRODUCTS = 6;
+
 export default function BoothCarousel({
   products,
 }: {
   products: BoothProduct[];
 }) {
+  const shouldLoop = products.length > MARQUEE_MIN_PRODUCTS;
   // 継ぎ目なくループさせるため、商品リストを2連結してtranslateXで-50%まで流す
   const duration = `${Math.max(products.length * 4, 20)}s`;
 
@@ -46,7 +51,7 @@ export default function BoothCarousel({
         <p className="mt-6 px-4 text-brand-charcoal/60">
           商品データなし(準備中)
         </p>
-      ) : (
+      ) : shouldLoop ? (
         <div className="mt-8 overflow-hidden">
           <div
             className="marquee-track flex w-max gap-4 px-4"
@@ -59,6 +64,12 @@ export default function BoothCarousel({
               <ProductCard key={`b-${product.id}`} product={product} />
             ))}
           </div>
+        </div>
+      ) : (
+        <div className="mx-auto mt-8 flex w-full max-w-5xl flex-wrap justify-center gap-4 px-4">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
         </div>
       )}
     </section>
