@@ -9,6 +9,76 @@ import type {
 export interface Env {
   MICROCMS_SERVICE_DOMAIN: string;
   MICROCMS_API_KEY: string;
+  RESEND_API_KEY: string;
+}
+
+const CONTACT_NOTIFICATION_TO = "penbitlab@gmail.com";
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+interface ContactPayload {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  message?: string;
+}
+
+function isContactPayload(value: unknown): value is ContactPayload {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.name === "string" &&
+    v.name.trim() !== "" &&
+    typeof v.email === "string" &&
+    v.email.trim() !== "" &&
+    typeof v.phone === "string" &&
+    v.phone.trim() !== "" &&
+    typeof v.address === "string" &&
+    v.address.trim() !== "" &&
+    (v.message === undefined || typeof v.message === "string")
+  );
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function sendContactNotification(
+  env: Env,
+  payload: ContactPayload,
+): Promise<boolean> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "onboarding@resend.dev",
+      to: [CONTACT_NOTIFICATION_TO],
+      reply_to: payload.email,
+      subject: `【ランドマーク】お問い合わせ: ${payload.name}様`,
+      html: `
+        <p><strong>お名前:</strong> ${escapeHtml(payload.name)}</p>
+        <p><strong>メールアドレス:</strong> ${escapeHtml(payload.email)}</p>
+        <p><strong>電話番号:</strong> ${escapeHtml(payload.phone)}</p>
+        <p><strong>ご住所:</strong> ${escapeHtml(payload.address)}</p>
+        <p><strong>お問い合わせ内容:</strong><br>${escapeHtml(payload.message ?? "").replace(/\n/g, "<br>")}</p>
+      `,
+    }),
+  }).catch(() => null);
+
+  return res !== null && res.ok;
 }
 
 function toBoothProduct(product: MicroCMSProduct): BoothProduct {
@@ -78,8 +148,28 @@ export default {
       return Response.json({ posts: [] });
     }
 
+    if (url.pathname === "/contact" && request.method === "OPTIONS") {
+      return new Response(null, { headers: CORS_HEADERS });
+    }
+
     if (url.pathname === "/contact" && request.method === "POST") {
-      return Response.json({ ok: true });
+      const body = await request.json().catch(() => null);
+      if (!isContactPayload(body)) {
+        return Response.json(
+          { ok: false, error: "invalid_payload" },
+          { status: 400, headers: CORS_HEADERS },
+        );
+      }
+
+      const sent = await sendContactNotification(env, body);
+      if (!sent) {
+        return Response.json(
+          { ok: false, error: "send_failed" },
+          { status: 502, headers: CORS_HEADERS },
+        );
+      }
+
+      return Response.json({ ok: true }, { headers: CORS_HEADERS });
     }
 
     return new Response("Not Found", { status: 404 });
