@@ -3,7 +3,7 @@
   "name": "daihuku-web",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-08-04",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env", "global_fetch_strictly_public"],
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets"
@@ -12,6 +12,10 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "daihuku-web"
+    },
+    {
+      "binding": "API",
+      "service": "daihuku-api"
     }
   ],
   "observability": {

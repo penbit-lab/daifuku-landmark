@@ -128,6 +128,82 @@ Worker(`apps/api`)がmicroCMSを読むために `MICROCMS_API_KEY` を使用し�
 
 ## デプロイについて
 
-**クライアントの正式承認が出るまで、Web(Pages)・API(Worker)ともに本番デプロイは
-行いません。** `wrangler deploy` / `wrangler pages deploy`、および本番用の
-`wrangler secret put MICROCMS_API_KEY` は承認後に実施します。
+**一般公開(Cloudflare Accessの解除)はクライアントの正式承認後に行います。**
+2026-08-09時点で、検証目的でクライアント側のCloudflareアカウント
+(`Landmark.daihuku.0003@gmail.com's Account`)へWeb・APIともにデプロイ済みですが、
+Cloudflare Accessにより閲覧を`penbitlab@gmail.com` /
+`landmark.daihuku.0003@gmail.com`の2アドレスに制限しています。技術的な詳細・背景は
+[CLAUDE.mdの「本番デプロイ・アクセス制限の構成」](./CLAUDE.md#本番デプロイアクセス制限の構成2026-08-09)
+を参照してください。
+
+### デプロイ先アカウント
+
+デプロイ対象アカウント: `Landmark.daihuku.0003@gmail.com's Account`
+(Account ID: `5e22a4e8655b3f67b41b47a06efbbf74`)
+
+```bash
+wrangler login
+# ブラウザでLandmark.daihuku.0003@gmail.comが使えるアカウントにログインする
+```
+
+コマンド実行時は毎回`CLOUDFLARE_ACCOUNT_ID`を指定してください(未指定だとアカウント選択の
+対話プロンプトが出ます)。
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=5e22a4e8655b3f67b41b47a06efbbf74
+```
+
+### API(Worker)のデプロイ
+
+```bash
+cd apps/api
+wrangler deploy
+
+# 初回・キー更新時はシークレットも設定する
+wrangler secret put MICROCMS_API_KEY
+```
+
+### Web(Worker)のデプロイ
+
+**Windows環境では直接ビルドできません。WSL(Ubuntu)上でビルド・デプロイしてください**
+(`@opennextjs/cloudflare`のWindows非対応によるシンボリックリンクエラー・実行時エラーの
+ため。詳細は[CLAUDE.md](./CLAUDE.md#windows環境でのビルドに関する既知の問題wsl必須)参照)。
+
+```bash
+# WSL側で(初回のみ): Node.js・pnpm・gitの導入、依存関係インストール
+# プライベートリポジトリのためWSL内でのgit cloneは認証が必要になりがちなので、
+# Windows側のワーキングツリーをnode_modules等を除いてコピーする方法を推奨
+# (詳細はCLAUDE.md参照)
+
+cd apps/web
+
+# 本番用の環境変数を用意する(.env.production、gitignore対象)
+cat <<'EOF' > .env.production
+NEXT_PUBLIC_API_BASE_URL=https://daihuku-api.landmark-daihuku-0003.workers.dev
+EOF
+
+# Cloudflare Worker向けビルド
+CLOUDFLARE_ACCOUNT_ID=5e22a4e8655b3f67b41b47a06efbbf74 npx opennextjs-cloudflare build
+
+# デプロイ(非対話環境ではCLOUDFLARE_API_TOKENが必要な場合がある。詳細はCLAUDE.md参照)
+npx wrangler deploy
+```
+
+### デプロイ後の確認
+
+```bash
+curl -I https://daihuku-web.landmark-daihuku-0003.workers.dev
+curl -I https://daihuku-api.landmark-daihuku-0003.workers.dev/news
+```
+
+Cloudflare Accessで保護されているため、ブラウザ以外(curl等)からは`302`
+(未認証)または`403`が返るのが正常です。ブラウザで許可済みのGoogleアカウント
+(`penbitlab@gmail.com` または `landmark.daihuku.0003@gmail.com`)でワンタイムPIN認証
+すると、実際のサイトが表示されます。
+
+### Cloudflare Accessの許可アドレスを増やす/変更する
+
+Zero Trustダッシュボード(`https://one.dash.cloudflare.com/`、Landmark側アカウントを
+選択) → **Access controls → Applications** から対象アプリ
+(`daihuku-web - Cloudflare Workers` / `daihuku-api - Cloudflare Workers`)を選び、
+ポリシーの許可メールアドレス一覧を編集してください。

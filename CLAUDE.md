@@ -4,8 +4,12 @@
 既存サイト(https://daihuku-landmark.com/)のリニューアル。
 Next.js(SSR/SSG)+ Cloudflare Workers(Web・API双方)構成で構築する。
 
-**現在の状態**: ローカル開発中。クライアントの正式承認が出るまで、Web(Worker)・API(Worker)
-ともに**本番デプロイは行わない**方針([[project_deploy_hold]]参照)。GitHubには
+**現在の状態**: 2026-08-09に検証目的で`Landmark.daihuku.0003@gmail.com's Account`へ
+Web(`daihuku-web`)・API(`daihuku-api`)ともに初回デプロイ済み。ただし
+**Cloudflare Accessで`penbitlab@gmail.com`・`landmark.daihuku.0003@gmail.com`の
+2アドレスのみに閲覧制限**しており、一般公開はしていない(詳細は
+[本番デプロイ・アクセス制限の構成](#本番デプロイアクセス制限の構成2026-08-09) を参照)。
+一般公開(Accessの解除)はクライアントの正式承認後に行うこと。GitHubには
 リポジトリ(`penbit-lab/daifuku-landmark`)としてpush済み。
 
 **表記・ドメインについて**: 今後、プロジェクトの表記は**`daifuku-landmark`に統一**する
@@ -144,7 +148,8 @@ microCMSの`news`(お知らせ・コラム) APIスキーマ:
   - `news` API: お知らせ・コラム管理(上記参照)
   - APIキーはWorkerの環境変数 `MICROCMS_API_KEY`(シークレット)として設定。
     ローカル開発では `apps/api/.dev.vars` に記載(gitignore済み、`.dev.vars.example`参照)。
-    本番デプロイ時は `wrangler secret put MICROCMS_API_KEY` で設定する
+    `Landmark.daihuku.0003@gmail.com's Account`の`daihuku-api`本番Workerには
+    2026-08-09に`wrangler secret put MICROCMS_API_KEY`で設定済み
 - Cloudflare KVは商品データ用途では使用しなくなった(旧`daihuku-cache`は未使用、削除は未実施)
 
 ### メール送信(Resend)連携方針
@@ -211,7 +216,135 @@ microCMSの`news`(お知らせ・コラム) APIスキーマ:
 - X投稿取得・表示
 - メール送信(Resend連携、Turnstile導入。方針は上記「メール送信(Resend)連携方針」を参照。
   クライアントによるResendアカウント作成・APIキー発行待ち)
-- Web(Worker)・API(Worker)の本番デプロイ(クライアント承認待ち)
+- Web(Worker)・API(Worker)の**一般公開**(現状はCloudflare Accessで2アドレスのみに
+  限定した検証公開。Access解除はクライアント承認後)
+
+## 本番デプロイ・アクセス制限の構成(2026-08-09)
+
+### デプロイ先アカウント
+本番Workerは開発機のCloudflareアカウントではなく、クライアント側の
+**`Landmark.daihuku.0003@gmail.com's Account`**(Account ID:
+`5e22a4e8655b3f67b41b47a06efbbf74`)にデプロイしている。`penbitlab@gmail.com`が
+このアカウントに招待されており、`wrangler login`後は`penbitlab@gmail.com`で
+複数アカウント(Hikakibolg's / Landmark's / Penbitlab's)にアクセスできる状態になる。
+コマンド実行時は必ず `CLOUDFLARE_ACCOUNT_ID=5e22a4e8655b3f67b41b47a06efbbf74` を
+明示すること(未指定だと対話的にアカウント選択を求められ、非対話環境では失敗する)。
+
+デプロイ済みURL(いずれも`*.workers.dev`。カスタムドメインは2026-08-09時点で未設定):
+- Web: `https://daihuku-web.landmark-daihuku-0003.workers.dev`
+- API: `https://daihuku-api.landmark-daihuku-0003.workers.dev`
+
+### Cloudflare Access(Zero Trust)による閲覧制限
+一般公開前の検証段階のため、`daihuku-web`・`daihuku-api`とも**Cloudflare Access**で
+`penbitlab@gmail.com` / `landmark.daihuku.0003@gmail.com` の2アドレスのみ許可している。
+未認証・未許可のアクセスはワンタイムPIN認証画面にリダイレクトされ、サイト本体には
+到達できない。
+
+- 設定はZero Trustダッシュボード(`https://one.dash.cloudflare.com/`、対象アカウントは
+  Landmark側)の **Access controls → Applications / Policies** で確認・変更できる。
+  UIは今後名称が変わる可能性があるため、見当たらない場合は左メニュー全体を確認すること
+  (2026-08-09時点、旧「Access」という単独メニューは廃止され
+  「Team & Resources」「Access controls」に再編されている)。
+- `daihuku-web`は本番URLに加えて、Cloudflare Workersが自動生成する
+  バージョン別プレビューURL(`*-daihuku-web.landmark-daihuku-0003.workers.dev`、
+  デフォルトで公開状態になる)も別途Access保護されている。本番URLだけ保護しても
+  プレビューURL経由で回避できてしまうため、今後Access設定を見直す際はこちらも
+  忘れずに対応すること。
+- Access解除(一般公開)する場合は、該当するAccess ApplicationをZero Trust
+  ダッシュボードから削除するか、Policyの`decision`を調整する。
+
+### `web` → `api` のサーバー間通信は Service Binding 経由(重要な実装上の制約)
+`apps/web/src/lib/api.ts`は`daihuku-api`を呼ぶ際、素の`fetch("https://daihuku-api...")`
+ではなく **Cloudflare Service Binding**(`wrangler.jsonc`の`services`に定義した
+`env.API`)経由で呼び出している。
+
+```ts
+const { env } = getCloudflareContext();
+const res = await env.API.fetch(`${API_BASE_URL}${path}`);
+```
+
+**理由**: `daihuku-api`をCloudflare Accessで保護した状態で、`daihuku-web`(Worker)から
+通常の`fetch()`で`https://daihuku-api.landmark-daihuku-0003.workers.dev/...`を呼ぶと、
+外部からの`curl`では成功するにもかかわらず、Worker内部からの呼び出しだけ
+**`error code: 1003`(Direct IP Access Not Allowed)で403拒否される**という
+Cloudflare側の既知の制限に当たる。Access Service Token(`CF-Access-Client-Id` /
+`CF-Access-Client-Secret`ヘッダー)を付与しても同様に拒否される。
+
+Service Bindingを使うとWorker間通信がCloudflareの内部ルーティングを経由し、
+Access(zone/DNS層の保護)を経由しないため、この問題が発生せず、かつ
+`daihuku-api`自体はブラウザ・外部からのアクセスに対しては引き続きAccessで
+保護された状態を維持できる。**今後`daihuku-api`向けのfetch処理を書き換える際は、
+素のfetchに戻すとこの403エラーが再発するので注意すること。**
+
+このためService Binding導入後は、`daihuku-api`をAccessで保護する目的だけであれば
+Service Token(Service Auth)は不要になり、作成していたものは削除済み
+(2026-08-09)。もし将来、外部ツール・CIなどから直接`daihuku-api`を叩く必要が
+出た場合は、Zero Trustダッシュボードの **Team & Resources → Service credentials**
+から新規にService Tokenを発行し、Access Applicationのpolicyに
+`decision: non_identity` + `include: [{service_token: {...}}]`で追加すればよい
+(Cloudflare API: `POST /accounts/{account_id}/access/service_tokens` で発行し、
+対象Access Applicationの`POST .../policies`でpolicyを追加する)。
+
+### Workerランタイムで`process.env`からシークレットを読むには互換性フラグが必要
+`apps/web/wrangler.jsonc`の`compatibility_flags`に**`nodejs_compat_populate_process_env`**
+を含めている。これが無いと、`wrangler secret put`で設定したシークレットが
+Workerランタイムの`process.env`に反映されず、`process.env.XXX`が`undefined`になる
+(このプロジェクトでは現在Service Bindingに切り替えたため実害はないが、今後
+Worker側の環境変数を`process.env`経由で読む実装を追加する場合は必須)。
+
+### `getCloudflareContext()`の型(`CloudflareEnv`)と`wrangler types`の食い違い
+`wrangler types`で生成される`worker-configuration.d.ts`は`interface Env` /
+`namespace Cloudflare { interface Env }`を定義するが、`@opennextjs/cloudflare`の
+`getCloudflareContext()`はグローバルの**`CloudflareEnv`**インターフェースを見に行く
+(名前が異なる)。そのままだとバインディング(`env.API`など)が型エラーになるため、
+`apps/web/src/cloudflare-env.d.ts`で以下のブリッジを追加している。
+
+```ts
+declare global {
+  interface CloudflareEnv extends Env {}
+}
+export {};
+```
+
+`wrangler.jsonc`のバインディングを追加・変更したら、`wrangler types`を再実行して
+`worker-configuration.d.ts`を更新すること(この`cloudflare-env.d.ts`は変更不要)。
+
+### Windows環境でのビルドに関する既知の問題(WSL必須)
+`apps/web`のビルド(`opennextjs-cloudflare build`)は、Windows上で直接実行すると
+以下の問題で失敗する。**本番ビルド・デプロイは素のWindows環境ではなくWSL
+(Ubuntu)上で行うこと。**
+
+1. **シンボリックリンク作成のEPERM**: ビルド過程でnode_modulesのシンボリックリンクを
+   作成しようとして`EPERM: operation not permitted, symlink`で失敗する。
+   Windowsの「開発者モード」を有効化(`ms-settings:developers`)すれば回避できる
+   場合もあるが、それでも下記2の問題が残るため根本的にはWSLでのビルドを推奨。
+2. **`Dynamic require of "/.next/server/middleware-manifest.json" is not supported`**:
+   開発者モードでシンボリックリンク問題を解消しても、Windows上でビルドした成果物は
+   デプロイ後に実行時エラーになる。`@opennextjs/cloudflare`は公式にWindows非対応を
+   警告しており(ビルド時ログに`OpenNext is not fully compatible with Windows`と
+   表示される)、ビルド時に絶対パスが埋め込まれるなどの問題があるため。
+
+WSL側のセットアップ手順の要点(詳細はREADME.mdも参照):
+- `wsl --install`でUbuntuを導入(要管理者権限・再起動の場合あり)
+- WSL内にNode.js(Windows側と揃えたバージョン)・git・pnpmを別途インストールする
+  (`/mnt/c/...`経由でWindows側のnode/npmを参照すると、workerdなどネイティブ
+  バイナリのプラットフォーム不一致でエラーになるため)
+- このリポジトリは**プライベートリポジトリ**なので、WSL内で`git clone`しようとすると
+  認証情報が無く固まる(job control起因で"stopped"状態のまま進まないように見える)。
+  GitHub認証をWSL側に用意するのが手間な場合は、Windows側で`git pull`済みの
+  ワーキングツリーを`node_modules`・`.next`・`.open-next`・`.wrangler`・`.git`を
+  除外して`rsync`等でWSL側のネイティブファイルシステム(`~/work/`配下等、
+  `/mnt/c/...`ではない場所)にコピーし、WSL側で`pnpm install`をやり直す方が速い
+  (`/mnt/c`経由のファイルI/Oは9Pプロトコル越しで非常に遅く、特に
+  `node_modules`を丸ごとコピーすると数百MBで長時間かかる)
+
+### `wrangler`コマンドの非対話認証
+`wrangler secret put` / `wrangler deploy`などをこのようなエージェント経由の
+非対話シェルで実行すると、`wrangler login`でOAuthログイン済みであっても
+`In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN
+environment variable`のエラーになることがある(標準入力をパイプ/リダイレクトして
+シークレット値を渡す場合など)。この場合は`CLOUDFLARE_API_TOKEN`環境変数に
+Cloudflare APIトークン(Workers Scripts編集権限が必要)を明示的に指定して実行する。
 
 ## 備考
 - 既存サイトの内容・デザインの詳細は別途ヒアリング・確認が必要
