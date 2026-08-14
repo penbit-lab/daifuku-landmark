@@ -36,7 +36,7 @@ export default function Access() {
         <div className="mt-10 overflow-hidden rounded-3xl shadow-lg">
           <iframe
             title="ランドマークの地図"
-            src="https://www.google.com/maps?q=35.4476282,139.6389726(就労継続支援B型事業所+ランドマーク)&z=17&output=embed"
+            src="https://www.google.com/maps?q=就労継続支援B型事業所+ランドマーク+横浜市中区弁天通2-29&z=17&output=embed"
             width="100%"
             height="360"
             style={{ border: 0 }}
